@@ -10,6 +10,14 @@ htmlcov
 build
 dist
 *.egg-info
+*.csv
+*.json
+*.parquet
+*.sqlite*
+.env*
+secrets/
+data/
+datasets/
 tests
 Dockerfile
 README.md
