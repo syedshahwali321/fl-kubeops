@@ -21,7 +21,7 @@ Current sprint: **Sprint 1 (Foundation)**, status **IN PROGRESS**.
 | Client Python code | present |
 | Pipeline Python code | absent |
 | Unit tests (application) | present |
-| Client Dockerfile | absent |
+| Client Dockerfile | present |
 | Per-component pyproject.toml | present |
 | Hashed lockfiles | present |
 | Ruff config | present |
