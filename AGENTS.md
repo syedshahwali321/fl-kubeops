@@ -28,7 +28,7 @@ Current sprint: **Sprint 1 (Foundation)**, status **IN PROGRESS**.
 | CI workflow (ci.yml) | absent |
 | Docs-sync workflow | present |
 | Cluster scripts | present |
-| Kubernetes manifests | absent |
+| Kubernetes manifests | present |
 | ADRs | present |
 | Compatibility matrix | absent |
 | Dev setup guide | absent |
@@ -46,6 +46,7 @@ Application code: Client Python code.
 - `make lint`: ruff check
 - `make cluster-up`: create the k3d cluster (1 server + 4 agents)
 - `make cluster-down`: delete the k3d cluster
+- `make smoke`: validate and optionally run the Kubernetes client smoke workload
 <!-- END GENERATED:commands -->
 
 ## 3. Repository layout (only these top-level folders may exist)

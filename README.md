@@ -58,6 +58,7 @@ Python 3.12 · K3s v1.36.6+k3s1 · k3d v5.9.0 · torch 2.15.0 (CPU) · kopf 1.45
 - `make lint`: ruff check
 - `make cluster-up`: create the k3d cluster (1 server + 4 agents)
 - `make cluster-down`: delete the k3d cluster
+- `make smoke`: validate and optionally run the Kubernetes client smoke workload
 <!-- END GENERATED:commands -->
 
 Sprint task list: [`docs/sprint-1.md`](docs/sprint-1.md).

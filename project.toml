@@ -129,6 +129,10 @@ cmd = "make cluster-down"
 target = "cluster-down"
 purpose = "delete the k3d cluster"
 [[command]]
+cmd = "make smoke"
+target = "smoke"
+purpose = "validate and optionally run the Kubernetes client smoke workload"
+[[command]]
 cmd = "make image"
 target = "image"
 purpose = "build the client image locally"
