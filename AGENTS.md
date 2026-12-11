@@ -27,7 +27,7 @@ Current sprint: **Sprint 1 (Foundation)**, status **IN PROGRESS**.
 | Ruff config | present |
 | CI workflow (ci.yml) | absent |
 | Docs-sync workflow | present |
-| Cluster scripts | absent |
+| Cluster scripts | present |
 | Kubernetes manifests | absent |
 | ADRs | present |
 | Compatibility matrix | absent |
@@ -44,6 +44,8 @@ Application code: Client Python code.
 - `make test-tools`: run the unit tests of tools/docs.py
 - `make hooks`: enable the pre-commit hook that runs `make docs` automatically (run once per clone)
 - `make lint`: ruff check
+- `make cluster-up`: create the k3d cluster (1 server + 4 agents)
+- `make cluster-down`: delete the k3d cluster
 <!-- END GENERATED:commands -->
 
 ## 3. Repository layout (only these top-level folders may exist)
@@ -66,7 +68,7 @@ Each of `operator/`, `clients/`, `pipeline/` gets its **own** `pyproject.toml` a
 | --- | --- |
 | Python | 3.12 |
 | Kubernetes | K3s `v1.36.6+k3s1`: one server + four agent nodes |
-| Dev cluster | k3d `v5.9.0` running image `rancher/k3s:v1.36.6-k3s1` (image tag NOT yet verified on Docker Hub: check before use) |
+| Dev cluster | k3d `v5.9.0` running image `rancher/k3s:v1.36.6-k3s1` (image tag verified with Docker manifest inspection) |
 | Hospital node | one K3s agent node (label `fl-kubeops.io/hospital=h1..h4`), not a pod |
 | Namespace | `fl-system` |
 | CRD | kind `FLCluster`, group `fl.kubeops.io`, CRD name `flclusters.fl.kubeops.io` |

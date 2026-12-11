@@ -1,5 +1,5 @@
 # Only targets that really work are defined here. Add a target only when it works.
-.PHONY: docs docs-check test-tools hooks lint
+.PHONY: docs docs-check test-tools hooks lint cluster-up cluster-down
 
 RUFF = ruff
 
@@ -18,3 +18,9 @@ hooks:
 
 lint:
 	$(RUFF) check .
+
+cluster-up:
+	deploy/k3s/cluster-up.sh
+
+cluster-down:
+	deploy/k3s/cluster-down.sh

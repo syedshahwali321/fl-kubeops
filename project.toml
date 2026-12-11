@@ -143,7 +143,7 @@ value = "K3s `v1.36.6+k3s1`: one server + four agent nodes"
 short = "K3s v1.36.6+k3s1"
 [[decision]]
 topic = "Dev cluster"
-value = "k3d `v5.9.0` running image `rancher/k3s:v1.36.6-k3s1` (image tag NOT yet verified on Docker Hub: check before use)"
+value = "k3d `v5.9.0` running image `rancher/k3s:v1.36.6-k3s1` (image tag verified with Docker manifest inspection)"
 short = "k3d v5.9.0"
 [[decision]]
 topic = "Hospital node"
@@ -254,8 +254,6 @@ text = "Final submission date (the team manages it; do not plan around it)."
 [[open_item]]
 text = "Exact Sprint capacity (assumed, not confirmed)."
 
-[[unverified]]
-text = "`rancher/k3s:v1.36.6-k3s1` tag exists on Docker Hub."
 [[unverified]]
 text = "PyTorch CPU wheel index serves `torch==2.15.0`."
 [[unverified]]
