@@ -12,22 +12,51 @@ fail() {
 
 [[ -f "${MANIFEST}" ]] || fail "manifest '${MANIFEST}' was not found"
 
+for required in \
+    'kind: Namespace' \
+    '  name: fl-system' \
+    '    pod-security.kubernetes.io/enforce: restricted' \
+    'kind: ConfigMap' \
+    '  name: fl-client-config' \
+    'CLIENT_IMAGE: fl-kubeops-client:local' \
+    'CLIENT_COMMAND: python -m fl_client' \
+    '  name: fl-client-h1' \
+    '  name: fl-client-h2' \
+    '  name: fl-client-h3' \
+    '  name: fl-client-h4' \
+    'fl-kubeops.io/hospital: h1' \
+    'fl-kubeops.io/hospital: h2' \
+    'fl-kubeops.io/hospital: h3' \
+    'fl-kubeops.io/hospital: h4' \
+    'image: fl-kubeops-client:local' \
+    'command: ["python", "-m", "fl_client"]' \
+    'runAsNonRoot: true' \
+    'readOnlyRootFilesystem: true' \
+    'allowPrivilegeEscalation: false' \
+    'drop: [ALL]'; do
+    grep -Fq -- "${required}" "${MANIFEST}" \
+        || fail "manifest is missing required line: ${required}"
+done
+job_count="$(grep -c '^kind: Job$' "${MANIFEST}")"
+[[ "${job_count}" -eq 4 ]] || fail "expected 4 Jobs, found ${job_count}"
+printf 'smoke: offline manifest validation passed (4 Jobs)\n'
+
+command -v "${KUBECTL_BIN}" >/dev/null 2>&1 \
+    || { [[ "${SMOKE_LIVE:-0}" != "1" ]] && exit 0; fail "required command '${KUBECTL_BIN}' was not found for live validation"; }
+
+"${KUBECTL_BIN}" apply --dry-run=client -f "${MANIFEST}" >/dev/null \
+    || fail "kubectl manifest validation failed"
+
 if [[ "${SMOKE_LIVE:-0}" != "1" ]]; then
-    grep -q '^kind: Namespace$' "${MANIFEST}" || fail "namespace manifest is missing"
-    [[ "$(grep -c '^kind: Job$' "${MANIFEST}")" -eq 4 ]] || fail "expected four Job manifests"
-    for hospital in h1 h2 h3 h4; do
-        grep -q "fl-kubeops.io/hospital: ${hospital}" "${MANIFEST}" \
-            || fail "manifest is missing ${hospital}"
-    done
-    printf 'smoke: offline manifest validation passed\n'
     exit 0
 fi
 
-command -v "${KUBECTL_BIN}" >/dev/null 2>&1 \
-    || fail "required command '${KUBECTL_BIN}' was not found"
-
-"${KUBECTL_BIN}" apply --dry-run=client -f "${MANIFEST}" >/dev/null \
-    || fail "manifest validation failed"
+"${KUBECTL_BIN}" apply -f "${MANIFEST}" >/dev/null \
+    || fail "could not apply smoke workload"
+cleanup() {
+    "${KUBECTL_BIN}" delete -f "${MANIFEST}" --ignore-not-found >/dev/null || true
+}
+trap cleanup EXIT
 
 "${KUBECTL_BIN}" wait --for=condition=complete --timeout=180s \
     -n "${NAMESPACE}" jobs -l app.kubernetes.io/name=fl-client \
