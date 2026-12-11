@@ -115,7 +115,7 @@ purpose = "enable the pre-commit hook that runs `make docs` automatically (run o
 [[command]]
 cmd = "make lint"
 target = "lint"
-purpose = "ruff check and format check"
+purpose = "ruff check"
 [[command]]
 cmd = "make test"
 target = "test"
@@ -132,7 +132,6 @@ purpose = "delete the k3d cluster"
 cmd = "make image"
 target = "image"
 purpose = "build the client image locally"
-
 # ---- Binding decisions. `pins` are enforced against pyproject/requirements files. ----
 [[decision]]
 topic = "Python"

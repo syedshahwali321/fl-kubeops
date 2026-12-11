@@ -22,9 +22,9 @@ Current sprint: **Sprint 1 (Foundation)**, status **IN PROGRESS**.
 | Pipeline Python code | absent |
 | Unit tests (application) | absent |
 | Client Dockerfile | absent |
-| Per-component pyproject.toml | absent |
-| Hashed lockfiles | absent |
-| Ruff config | absent |
+| Per-component pyproject.toml | present |
+| Hashed lockfiles | present |
+| Ruff config | present |
 | CI workflow (ci.yml) | absent |
 | Docs-sync workflow | present |
 | Cluster scripts | absent |
@@ -43,6 +43,7 @@ Application code: **none exists yet**.
 - `make docs-check`: fail if docs are out of date or a repo rule is broken (same check CI runs)
 - `make test-tools`: run the unit tests of tools/docs.py
 - `make hooks`: enable the pre-commit hook that runs `make docs` automatically (run once per clone)
+- `make lint`: ruff check
 <!-- END GENERATED:commands -->
 
 ## 3. Repository layout (only these top-level folders may exist)

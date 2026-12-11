@@ -1,0 +1,15 @@
+[project]
+name = "fl-kubeops-client"
+version = "0.1.0"
+description = "Federated learning client for FL-KubeOps"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "torch==2.15.0",
+]
+
+[dependency-groups]
+dev = [
+  "pytest==9.2.0",
+  "pytest-cov==7.1.0",
+  "ruff==0.17.4",
+]

@@ -55,6 +55,7 @@ Python 3.12 · K3s v1.36.6+k3s1 · k3d v5.9.0 · torch 2.15.0 (CPU) · kopf 1.45
 - `make docs-check`: fail if docs are out of date or a repo rule is broken (same check CI runs)
 - `make test-tools`: run the unit tests of tools/docs.py
 - `make hooks`: enable the pre-commit hook that runs `make docs` automatically (run once per clone)
+- `make lint`: ruff check
 <!-- END GENERATED:commands -->
 
 Sprint task list: [`docs/sprint-1.md`](docs/sprint-1.md).

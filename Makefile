@@ -1,5 +1,7 @@
 # Only targets that really work are defined here. Add a target only when it works.
-.PHONY: docs docs-check test-tools hooks
+.PHONY: docs docs-check test-tools hooks lint
+
+RUFF = ruff
 
 docs:
 	python3 tools/docs.py --write
@@ -13,3 +15,6 @@ test-tools:
 hooks:
 	git config core.hooksPath .githooks
 	@echo "pre-commit hook enabled (runs tools/docs.py --write on every commit)"
+
+lint:
+	$(RUFF) check .
