@@ -14,7 +14,7 @@ RUN python -m venv "$VIRTUAL_ENV" \
 COPY pyproject.toml uv.lock ./
 COPY src ./src
 
-RUN uv sync --locked --no-dev --no-editable --python "$VIRTUAL_ENV/bin/python" \
+RUN uv sync --locked --no-dev --no-editable --active \
     && test "$("$VIRTUAL_ENV/bin/python" -c 'import torch; print(torch.__version__)')" = "2.15.0+cpu"
 
 FROM python:3.12-slim-bookworm@sha256:1475c4f5b6bcb7d35e57661d6f5d7429ec4041275633c15f2b49350ac898276d
