@@ -1,0 +1,136 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: fl-kubeops-client:ci
+
+jobs:
+  docs:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python 3.14
+        uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v6.0.0
+        with:
+          python-version: '3.14'
+      - name: Check generated docs and repository rules
+        run: make docs-check
+      - name: Run tooling tests
+        run: make test-tools
+
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python 3.14
+        uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v6.0.0
+        with:
+          python-version: '3.14'
+      - name: Install Ruff
+        run: python -m pip install --disable-pip-version-check 'ruff==0.17.4'
+      - name: Lint Python
+        run: make lint
+
+  client-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python 3.12
+        uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v6.0.0
+        with:
+          python-version: '3.12'
+      - name: Set up uv
+        uses: astral-sh/setup-uv@0c5e2b8115b80b4c7c5ddf6ffdd634974642d182 # v5.4.1
+        with:
+          version: 0.13.7
+          enable-cache: true
+          cache-dependency-glob: clients/uv.lock
+      - name: Install locked client dependencies
+        working-directory: clients
+        run: uv sync --locked --all-groups
+      - name: Test client with coverage
+        working-directory: clients
+        run: uv run --locked pytest --cov=fl_client --cov-report=term-missing
+      - name: Check client dependency tree
+        working-directory: clients
+        run: uv pip check --python .venv/bin/python
+
+  dependency-audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python 3.12
+        uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v6.0.0
+        with:
+          python-version: '3.12'
+      - name: Set up uv
+        uses: astral-sh/setup-uv@0c5e2b8115b80b4c7c5ddf6ffdd634974642d182 # v5.4.1
+        with:
+          version: 0.13.7
+          enable-cache: true
+          cache-dependency-glob: '**/uv.lock'
+      - name: Validate all checked-in lockfiles
+        run: |
+          uv lock --check --directory clients
+          test -s clients/requirements.lock
+          test -s operator/requirements.lock
+      - name: Audit locked dependencies
+        run: |
+          grep -vE '^-e ' clients/requirements.lock > "$RUNNER_TEMP/clients-requirements.lock"
+          grep -vE '^-e ' operator/requirements.lock > "$RUNNER_TEMP/operator-requirements.lock"
+          uv tool run --from 'pip-audit==2.9.0' pip-audit --no-deps --extra-index-url https://download.pytorch.org/whl/cpu -r "$RUNNER_TEMP/clients-requirements.lock" -r "$RUNNER_TEMP/operator-requirements.lock"
+      - name: Reject blocked or CUDA dependencies
+        run: |
+          ! grep -RniE '(^|[-_])cuda|nvidia|syft|grpcio|grpcio-tools|protobuf|kfp|mlflow' --include='pyproject.toml' --include='uv.lock' --include='requirements.lock' .
+
+  image:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@18ce135bb5112fa8ce4ed6c17ab05699d7f3a5e0 # v3.11.0
+      - name: Build CPU-only client image
+        working-directory: clients
+        run: docker build --tag "$IMAGE" --file Dockerfile .
+      - name: Check image runtime and contents
+        run: |
+          test "$(docker image inspect "$IMAGE" --format '{{.Config.User}}')" = '10001:10001'
+          test "$(docker run --rm --entrypoint python "$IMAGE" -c 'import torch; print(torch.__version__)')" = '2.15.0+cpu'
+          ! docker save "$IMAGE" | strings | grep -Eqi '(^|[/_.-])(\.env|secret|password|token|xray|patient|dataset)([/_.-]|$)'
+      - name: Scan image for fixable critical vulnerabilities
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.36.0
+        with:
+          image-ref: fl-kubeops-client:ci
+          format: table
+          vuln-type: os,library
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+  smoke:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Validate smoke manifests offline
+        run: KUBECTL_BIN=__missing__ make smoke
+      - name: Run live k3d smoke when runner tools are available
+        if: ${{ hashFiles('deploy/k3s/cluster-up.sh') != '' }}
+        run: |
+          if command -v docker >/dev/null 2>&1 && command -v k3d >/dev/null 2>&1 && command -v kubectl >/dev/null 2>&1; then
+            make cluster-up
+            trap 'make cluster-down' EXIT
+            make smoke
+          else
+            echo 'Live k3d smoke skipped: Docker, k3d, and kubectl are not all installed.'
+          fi

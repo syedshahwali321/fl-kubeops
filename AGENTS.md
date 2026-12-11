@@ -25,7 +25,7 @@ Current sprint: **Sprint 1 (Foundation)**, status **IN PROGRESS**.
 | Per-component pyproject.toml | present |
 | Hashed lockfiles | present |
 | Ruff config | present |
-| CI workflow (ci.yml) | absent |
+| CI workflow (ci.yml) | present |
 | Docs-sync workflow | present |
 | Cluster scripts | present |
 | Kubernetes manifests | present |
