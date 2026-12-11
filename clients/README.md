@@ -12,7 +12,7 @@ Python · Flower SecAgg+ · PyTorch
 
 ## Container image
 
-The client image installs the CPU-only lock configuration and verifies PyTorch `2.15.0+cpu`. Run it with a non-root user, a read-only root filesystem, and all Linux capabilities dropped.
+The client image uses the CPU-only lock configuration; the verified runtime reports PyTorch `2.15.0+cpu`.
 
 ## Status
 Active development — Spring 2026
