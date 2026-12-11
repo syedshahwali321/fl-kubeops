@@ -8,7 +8,7 @@ Advisor / Product Owner: Prof. Dr. Saira Andleeb Gillani
 
 ## Status
 <!-- BEGIN GENERATED:status -->
-**Sprint 1 (Foundation): IN PROGRESS.** Application code: none yet. See `docs/sprint-1.md` for tasks.
+**Sprint 1 (Foundation): IN PROGRESS.** Application code: Client Python code. See `docs/sprint-1.md` for tasks.
 <!-- END GENERATED:status -->
 
 Nothing in this section is typed by hand: it is computed from the files in the repo.

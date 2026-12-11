@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "fl-kubeops-client"
 version = "0.1.0"
@@ -13,3 +17,9 @@ dev = [
   "pytest-cov==7.1.0",
   "ruff==0.17.4",
 ]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]

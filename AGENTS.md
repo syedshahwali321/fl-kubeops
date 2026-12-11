@@ -18,9 +18,9 @@ Current sprint: **Sprint 1 (Foundation)**, status **IN PROGRESS**.
 | Item | Status |
 | --- | --- |
 | Operator Python code | absent |
-| Client Python code | absent |
+| Client Python code | present |
 | Pipeline Python code | absent |
-| Unit tests (application) | absent |
+| Unit tests (application) | present |
 | Client Dockerfile | absent |
 | Per-component pyproject.toml | present |
 | Hashed lockfiles | present |
@@ -33,7 +33,7 @@ Current sprint: **Sprint 1 (Foundation)**, status **IN PROGRESS**.
 | Compatibility matrix | absent |
 | Dev setup guide | absent |
 
-Application code: **none exists yet**.
+Application code: Client Python code.
 <!-- END GENERATED:state -->
 
 **Only the commands listed here exist. Do not invent any other command.** When your task creates a command, add it to `project.toml` and the `Makefile`.
