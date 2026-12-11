@@ -8,7 +8,7 @@ Federated learning client implementation using Flower SecAgg+.
 - Simulated industrial IoT anomaly detection benchmark
 
 ## Tech Stack
-Python · PySyft · PyTorch
+Python · Flower SecAgg+ · PyTorch
 
 ## Container image
 
