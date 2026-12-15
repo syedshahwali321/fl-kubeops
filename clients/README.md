@@ -16,3 +16,10 @@ The client image uses the CPU-only lock configuration; the verified runtime repo
 
 ## Status
 Active development — Spring 2026
+
+## Runtime self-check
+
+Run `python -m fl_client` from the client environment. A supported Python 3.12
+runtime with CPU-only `torch==2.15.0+cpu` prints the versions and `selfcheck: ok`.
+Unsupported Python or torch versions, missing torch, and CUDA-enabled builds are
+reported on stderr with a nonzero exit status.
