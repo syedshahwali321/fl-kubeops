@@ -30,8 +30,8 @@ Current sprint: **Sprint 1 (Foundation)**, status **IN PROGRESS**.
 | Cluster scripts | present |
 | Kubernetes manifests | present |
 | ADRs | present |
-| Compatibility matrix | absent |
-| Dev setup guide | absent |
+| Compatibility matrix | present |
+| Dev setup guide | present |
 
 Application code: Client Python code.
 <!-- END GENERATED:state -->
