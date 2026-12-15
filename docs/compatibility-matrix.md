@@ -6,9 +6,9 @@ This matrix records repository constraints, not a claim that every environment h
 |---|---|---|
 | Python | 3.12 (`>=3.12,<3.13`) | `clients/pyproject.toml`, `operator/pyproject.toml`; client tests assert 3.12. Runtime self-check supports only 3.12. |
 | PyTorch | `torch==2.15.0`, CPU build; expected runtime string `2.15.0+cpu` | Client `pyproject.toml` routes torch to the explicit `https://download.pytorch.org/whl/cpu` index; `uv.lock` records the source; Dockerfile build assertion checks `2.15.0+cpu`. This does not imply a host install has been tested. |
-| Dependency tooling | `uv==0.13.7`; exact pins and hashed `requirements.lock` per component | Component `pyproject.toml`, `uv.lock`, `requirements.lock`; `project.toml` records the chosen generator (`uv pip compile --generate-hashes`). Never share component environments. |
+| Dependency tooling | `uv==0.13.7`; exact pins and hashed `requirements.lock` for the client and operator | The client and operator each have a `pyproject.toml`, `uv.lock`, and `requirements.lock`; `project.toml` records the chosen generator (`uv pip compile --generate-hashes`). The pipeline is still only a placeholder and has no dependency environment. Never share component environments. |
 | Lint | Ruff `0.17.4` | `ruff.toml`, `project.toml`; run `make lint`. |
-| Tests | pytest `9.2.0`, pytest-cov `7.1.0` | Client and operator dependency groups; run client tests as shown in `dev-setup.md`. Operator behavior has no implementation tests yet. |
+| Tests | pytest `9.2.0`, pytest-cov `7.1.0` | Client and operator dependency groups; run client tests as shown in `dev-setup.md`. Client tests exist. Operator behavior and tests are not implemented yet, and the pipeline has no dependency/test environment. |
 | Container base | `python:3.12-slim-bookworm@sha256:1475c4f5b6bcb7d35e57661d6f5d7429ec4041275633c15f2b49350ac898276d` | `clients/Dockerfile`; digest is pinned. Image build has an in-build CPU torch assertion. |
 | Docker | Docker daemon required | `deploy/k3s/cluster-up.sh` checks `docker info`; Docker is also required for image build and k3d. No Docker Engine version is pinned by repository configuration. |
 | k3d | `v5.9.0` | `deploy/k3s/cluster-up.sh` requires exact version. |

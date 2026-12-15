@@ -4,7 +4,7 @@ This guide covers the configured local client and K3s smoke path. It is not a VM
 
 ## Dependency setup and local checks
 
-Use separate environments per component. From the repository root:
+Use separate environments for the components that have dependency environments. From the repository root:
 
 ```sh
 cd clients
@@ -12,14 +12,13 @@ uv sync --locked
 uv run pytest
 cd ../operator
 uv sync --locked
-uv run pytest
 cd ..
 make test-tools
 make lint
 make docs-check
 ```
 
-`clients/pyproject.toml` selects the explicit PyTorch CPU wheel index (`https://download.pytorch.org/whl/cpu`); `clients/uv.lock` pins the resolved source and artifacts. Each component has its own `pyproject.toml`, `uv.lock`, and hashed `requirements.lock`. `uv sync --locked` uses the checked-in uv lock; do not regenerate or modify dependency versions as part of setup. No shared environment is used. The current operator package is dependency scaffolding only; there is no operator behavior to validate.
+`clients/pyproject.toml` selects the explicit PyTorch CPU wheel index (`https://download.pytorch.org/whl/cpu`); `clients/uv.lock` pins the resolved source and artifacts. The client and operator each have their own `pyproject.toml`, `uv.lock`, and hashed `requirements.lock`; the pipeline is still only a placeholder and has no dependency environment. `uv sync --locked` uses the checked-in uv lock; do not regenerate or modify dependency versions as part of setup. No shared environment is used. The operator sequence intentionally stops after dependency sync: `operator/tests` has no tests, so `uv run pytest` exits 5 with no tests collected. Operator behavior and tests are not implemented yet.
 
 ## Build and self-check the client image
 
@@ -34,35 +33,46 @@ The Dockerfile itself checks that imported torch reports exactly `2.15.0+cpu` du
 
 ```sh
 make cluster-up
+export KUBECONFIG="$HOME/.kube/fl-kubeops.config"
 kubectl get nodes -o wide
-make smoke
+k3d image import fl-kubeops-client:local -c fl-kubeops
+SMOKE_LIVE=1 make smoke
 ```
 
-For a network-free manifest-structure check, use the smoke script with kubectl unavailable; the script then performs its built-in checks for the four Jobs and required security settings:
+The image import is a local Docker-to-k3d operation and must use the repository image name and the managed cluster name before a live smoke run. It is not part of the manifest-only/offline checks below. The default walkthrough uses the default cluster name `fl-kubeops` and its managed kubeconfig; selecting that kubeconfig explicitly prevents `kubectl` or smoke from using a pre-existing current context.
+
+For a network-free, manifest-only check, use the smoke script with kubectl unavailable; the script then performs its built-in checks for the four Jobs and required security settings. This check does not import an image, contact Kubernetes, or run a workload:
 
 ```sh
 KUBECTL_BIN=fl-kubeops-kubectl-not-installed make smoke
 ```
 
-With kubectl installed, plain `make smoke` also runs `kubectl apply --dry-run=client`, which may contact the configured API server to fetch its schema; it is not guaranteed to be offline. A live run requires the cluster and matching kubeconfig:
+With kubectl installed, plain `make smoke` also runs `kubectl apply --dry-run=client`, which may contact the configured API server to fetch its schema; it is not guaranteed to be offline. A live run requires the cluster, matching kubeconfig, and the local image imported into the matching k3d cluster. The primary walkthrough above performs the import before the live command.
 
 ```sh
-SMOKE_LIVE=1 make smoke
+K3D_CLUSTER_NAME=fl-kubeops-dev KUBECONFIG_PATH="$HOME/.kube/fl-kubeops-dev.config" make cluster-up
+export KUBECONFIG="$HOME/.kube/fl-kubeops-dev.config"
+k3d image import fl-kubeops-client:local -c fl-kubeops-dev
+K3D_CLUSTER_NAME=fl-kubeops-dev KUBECONFIG_PATH="$HOME/.kube/fl-kubeops-dev.config" SMOKE_LIVE=1 make smoke
 ```
 
-If the local Docker image is not already available in every k3d node, import it before live smoke:
-
-```sh
-k3d image import fl-kubeops-client:local -c fl-kubeops
-```
-
-This example uses the script's default cluster name. If `K3D_CLUSTER_NAME` was set for `make cluster-up`, use that same name for `-c`. Import to the cluster (all its nodes), not only the host Docker daemon. The live smoke applies four restricted Jobs, waits for completion and distinct node placement, checks each self-check log, then deletes the resources it applied.
+The custom example keeps the same `K3D_CLUSTER_NAME` and `KUBECONFIG_PATH` for cluster creation and smoke; it also uses the same cluster name for image import. Import to the cluster (all its nodes), not only the host Docker daemon. The live smoke applies four restricted Jobs, waits for completion and distinct node placement, checks each self-check log, then deletes the resources it applied.
 
 `cluster-up.sh` exports the cluster kubeconfig to `$HOME/.kube/fl-kubeops.config` by default, directory mode `0700`, file mode `0600`. It refuses to overwrite an unmanaged kubeconfig. To use a different private location, set `KUBECONFIG_PATH` consistently for the bootstrap command and subsequent kubectl/smoke commands, for example:
 
 ```sh
-KUBECONFIG_PATH="$HOME/.kube/fl-kubeops.config" make cluster-up
-export KUBECONFIG="$HOME/.kube/fl-kubeops.config"
+export K3D_CLUSTER_NAME=fl-kubeops-dev
+export KUBECONFIG_PATH="$HOME/.kube/fl-kubeops-dev.config"
+export KUBECONFIG="$KUBECONFIG_PATH"
+make cluster-up
+k3d image import fl-kubeops-client:local -c "$K3D_CLUSTER_NAME"
+SMOKE_LIVE=1 make smoke
+```
+
+When using custom values, pass the same `K3D_CLUSTER_NAME` and `KUBECONFIG_PATH` to teardown as well:
+
+```sh
+K3D_CLUSTER_NAME=fl-kubeops-dev KUBECONFIG_PATH="$HOME/.kube/fl-kubeops-dev.config" make cluster-down
 ```
 
 Do not loosen kubeconfig permissions or share it; it grants cluster access. Keep credentials out of shell history and repository files.
@@ -73,7 +83,7 @@ Do not loosen kubeconfig permissions or share it; it grants cluster access. Keep
 make cluster-down
 ```
 
-The teardown script is guarded and removes the managed local cluster and its managed kubeconfig. Verify the cluster has been removed before reusing a similarly named environment.
+The default teardown removes the managed `fl-kubeops` cluster and `$HOME/.kube/fl-kubeops.config`. For a custom cluster, use the matching values shown above; the teardown script is guarded and removes only the managed local cluster and its managed kubeconfig. Verify the cluster has been removed before reusing a similarly named environment.
 
 ## Scope and acceptance status
 
