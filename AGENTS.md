@@ -17,7 +17,7 @@ Current sprint: **Sprint 1 (Foundation)**, status **IN PROGRESS**.
 
 | Item | Status |
 | --- | --- |
-| Operator Python code | absent |
+| Operator Python code | present |
 | Client Python code | present |
 | Pipeline Python code | absent |
 | Unit tests (application) | present |
@@ -33,7 +33,7 @@ Current sprint: **Sprint 1 (Foundation)**, status **IN PROGRESS**.
 | Compatibility matrix | present |
 | Dev setup guide | present |
 
-Application code: Client Python code.
+Application code: Operator Python code, Client Python code.
 <!-- END GENERATED:state -->
 
 **Only the commands listed here exist. Do not invent any other command.** When your task creates a command, add it to `project.toml` and the `Makefile`.
