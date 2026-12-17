@@ -5,7 +5,7 @@ operator:
 
 fl_cluster:
   default_rounds: 10
-  min_client_quorum: 0.6   # 60% of clients must complete before aggregation
+  min_client_quorum: 0.75   # 75% (3 of 4) clients must complete before aggregation
   round_timeout_seconds: 600
   aggregation_strategy: fedavg  # options: fedavg, fedprox
 

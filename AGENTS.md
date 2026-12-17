@@ -17,23 +17,23 @@ Current sprint: **Sprint 1 (Foundation)**, status **IN PROGRESS**.
 
 | Item | Status |
 | --- | --- |
-| Operator Python code | absent |
-| Client Python code | absent |
+| Operator Python code | present |
+| Client Python code | present |
 | Pipeline Python code | absent |
-| Unit tests (application) | absent |
-| Client Dockerfile | absent |
-| Per-component pyproject.toml | absent |
-| Hashed lockfiles | absent |
-| Ruff config | absent |
-| CI workflow (ci.yml) | absent |
+| Unit tests (application) | present |
+| Client Dockerfile | present |
+| Per-component pyproject.toml | present |
+| Hashed lockfiles | present |
+| Ruff config | present |
+| CI workflow (ci.yml) | present |
 | Docs-sync workflow | present |
-| Cluster scripts | absent |
-| Kubernetes manifests | absent |
+| Cluster scripts | present |
+| Kubernetes manifests | present |
 | ADRs | present |
-| Compatibility matrix | absent |
-| Dev setup guide | absent |
+| Compatibility matrix | present |
+| Dev setup guide | present |
 
-Application code: **none exists yet**.
+Application code: Operator Python code, Client Python code.
 <!-- END GENERATED:state -->
 
 **Only the commands listed here exist. Do not invent any other command.** When your task creates a command, add it to `project.toml` and the `Makefile`.
@@ -41,8 +41,12 @@ Application code: **none exists yet**.
 <!-- BEGIN GENERATED:commands -->
 - `make docs`: regenerate README/AGENTS/sprint docs from project.toml and the repo
 - `make docs-check`: fail if docs are out of date or a repo rule is broken (same check CI runs)
-- `make test-tools`: run the unit tests of tools/docs.py
+- `make test-tools`: run repository tooling unit tests
 - `make hooks`: enable the pre-commit hook that runs `make docs` automatically (run once per clone)
+- `make lint`: ruff check
+- `make cluster-up`: create the k3d cluster (1 server + 4 agents)
+- `make cluster-down`: delete the k3d cluster
+- `make smoke`: validate and optionally run the Kubernetes client smoke workload
 <!-- END GENERATED:commands -->
 
 ## 3. Repository layout (only these top-level folders may exist)
@@ -65,7 +69,7 @@ Each of `operator/`, `clients/`, `pipeline/` gets its **own** `pyproject.toml` a
 | --- | --- |
 | Python | 3.12 |
 | Kubernetes | K3s `v1.36.6+k3s1`: one server + four agent nodes |
-| Dev cluster | k3d `v5.9.0` running image `rancher/k3s:v1.36.6-k3s1` (image tag NOT yet verified on Docker Hub: check before use) |
+| Dev cluster | k3d `v5.9.0` running image `rancher/k3s:v1.36.6-k3s1` (image tag verified with Docker manifest inspection) |
 | Hospital node | one K3s agent node (label `fl-kubeops.io/hospital=h1..h4`), not a pod |
 | Namespace | `fl-system` |
 | CRD | kind `FLCluster`, group `fl.kubeops.io`, CRD name `flclusters.fl.kubeops.io` |

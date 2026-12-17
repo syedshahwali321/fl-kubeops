@@ -66,7 +66,6 @@ No deployment. "Release" = annotated tag `sprint-01` on `main` + the demo passin
 
 ## Not yet verified (check before relying on it)
 <!-- BEGIN GENERATED:unverified -->
-- `rancher/k3s:v1.36.6-k3s1` tag exists on Docker Hub.
 - PyTorch CPU wheel index serves `torch==2.15.0`.
 - Python base-image digest (record when pinning).
 - The docs-sync workflow has not yet run on a GitHub runner (python3 >= 3.11 assumed on `ubuntu-24.04`).

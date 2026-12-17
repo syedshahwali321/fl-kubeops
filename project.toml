@@ -107,7 +107,7 @@ purpose = "fail if docs are out of date or a repo rule is broken (same check CI 
 [[command]]
 cmd = "make test-tools"
 target = "test-tools"
-purpose = "run the unit tests of tools/docs.py"
+purpose = "run repository tooling unit tests"
 [[command]]
 cmd = "make hooks"
 target = "hooks"
@@ -115,7 +115,7 @@ purpose = "enable the pre-commit hook that runs `make docs` automatically (run o
 [[command]]
 cmd = "make lint"
 target = "lint"
-purpose = "ruff check and format check"
+purpose = "ruff check"
 [[command]]
 cmd = "make test"
 target = "test"
@@ -129,10 +129,13 @@ cmd = "make cluster-down"
 target = "cluster-down"
 purpose = "delete the k3d cluster"
 [[command]]
+cmd = "make smoke"
+target = "smoke"
+purpose = "validate and optionally run the Kubernetes client smoke workload"
+[[command]]
 cmd = "make image"
 target = "image"
 purpose = "build the client image locally"
-
 # ---- Binding decisions. `pins` are enforced against pyproject/requirements files. ----
 [[decision]]
 topic = "Python"
@@ -144,7 +147,7 @@ value = "K3s `v1.36.6+k3s1`: one server + four agent nodes"
 short = "K3s v1.36.6+k3s1"
 [[decision]]
 topic = "Dev cluster"
-value = "k3d `v5.9.0` running image `rancher/k3s:v1.36.6-k3s1` (image tag NOT yet verified on Docker Hub: check before use)"
+value = "k3d `v5.9.0` running image `rancher/k3s:v1.36.6-k3s1` (image tag verified with Docker manifest inspection)"
 short = "k3d v5.9.0"
 [[decision]]
 topic = "Hospital node"
@@ -255,8 +258,6 @@ text = "Final submission date (the team manages it; do not plan around it)."
 [[open_item]]
 text = "Exact Sprint capacity (assumed, not confirmed)."
 
-[[unverified]]
-text = "`rancher/k3s:v1.36.6-k3s1` tag exists on Docker Hub."
 [[unverified]]
 text = "PyTorch CPU wheel index serves `torch==2.15.0`."
 [[unverified]]

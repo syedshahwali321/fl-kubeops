@@ -8,10 +8,12 @@ Advisor / Product Owner: Prof. Dr. Saira Andleeb Gillani
 
 ## Status
 <!-- BEGIN GENERATED:status -->
-**Sprint 1 (Foundation): IN PROGRESS.** Application code: none yet. See `docs/sprint-1.md` for tasks.
+**Sprint 1 (Foundation): IN PROGRESS.** Application code: Operator Python code, Client Python code. See `docs/sprint-1.md` for tasks.
 <!-- END GENERATED:status -->
 
 Nothing in this section is typed by hand: it is computed from the files in the repo.
+
+Present behavior: the operator provides an FLCluster CRD, spec validation, a kopf acceptance scaffold and lifecycle JSON logging, with mocked unit tests. It creates no workloads and orchestrates no training or rounds. Dataset paths are syntax-checked only; host filesystem locality is not proven. The client only provides a CPU readiness self-check. Flower SecAgg+ is a chosen design with no integration. CI smoke is offline-only; offline success is not live acceptance. The manual live path in [`docs/dev-setup.md`](docs/dev-setup.md) is not CI-gated.
 
 ## What it will do
 1. An admin applies an `FLCluster` manifest (`kubectl apply -f flcluster.yaml`).
@@ -53,8 +55,12 @@ Python 3.12 · K3s v1.36.6+k3s1 · k3d v5.9.0 · torch 2.15.0 (CPU) · kopf 1.45
 <!-- BEGIN GENERATED:commands -->
 - `make docs`: regenerate README/AGENTS/sprint docs from project.toml and the repo
 - `make docs-check`: fail if docs are out of date or a repo rule is broken (same check CI runs)
-- `make test-tools`: run the unit tests of tools/docs.py
+- `make test-tools`: run repository tooling unit tests
 - `make hooks`: enable the pre-commit hook that runs `make docs` automatically (run once per clone)
+- `make lint`: ruff check
+- `make cluster-up`: create the k3d cluster (1 server + 4 agents)
+- `make cluster-down`: delete the k3d cluster
+- `make smoke`: validate and optionally run the Kubernetes client smoke workload
 <!-- END GENERATED:commands -->
 
 Sprint task list: [`docs/sprint-1.md`](docs/sprint-1.md).
