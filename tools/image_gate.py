@@ -1,6 +1,7 @@
 """Fail-closed, non-extracting Docker-save artifact and literal-credential gate."""
 import argparse
 import gzip
+import hashlib
 import io
 import json
 import posixpath
@@ -8,6 +9,7 @@ import re
 import subprocess
 import tarfile
 import tempfile
+import zlib
 from contextlib import contextmanager, nullcontext
 from pathlib import PurePosixPath
 
@@ -18,6 +20,12 @@ class GateError(Exception):
 
 # Path components, rather than arbitrary substrings, identify bundled artifacts.
 ARTIFACT = re.compile(r"(?:^|[._-])(secrets?|passwords?|tokens?|xray|patients?|datasets?|data)(?=$|[._-])", re.I)
+# Uncompressed Debian layer SHA-256 from the verified linux/amd64 Python base
+# manifest pinned in clients/Dockerfile (1475c4f5b6bcb7d35e57661d6f5d7429ec4041275633c15f2b49350ac898276d).
+DEBIAN_BASE_DIFF_ID = "606229031e76a82c486df00d2565c45a89bb848a4df0fb315d9c4c47b3682530"
+# Exact Debian libgnutls30 3.7.9-2+deb12u7 binary; public upstream
+# self-test fixtures verified in provenance t_fcaa5f67 (approval t_8c8f629b).
+DEBIAN_GNUTLS_SHA256 = "779b25d20249988bea2c1aa6bbeb218f5ae7ea8a9d30ce4f54ea37372965cc4b"
 CODE_SUFFIXES = {".py", ".pyi", ".pyc", ".so", ".h", ".hpp", ".c", ".cpp", ".xsl"}
 LITERAL = re.compile(
     rb'''(?ix)(?<![a-z0-9_])["']?\b(?P<key>(?:[a-z0-9]+[_-])*(?:secret|password|passwd|token|api_key|private_key))["']?
@@ -56,19 +64,41 @@ class StrictTarInfo(tarfile.TarInfo):
 
 
 @contextmanager
-def strict_tar(stream, *, streaming=False):
+def decoded_stream(stream):
     # Explicit gzip decoding verifies CRC/length when the strict reader drains
     # EOF; tarfile's streaming autodetection does not validate gzip trailers.
     with io.BufferedReader(stream) as buffered:
         decoder = (gzip.GzipFile(fileobj=buffered)
                    if buffered.peek(2)[:2] == b"\x1f\x8b" else nullcontext(buffered))
         with decoder as decoded:
-            with tarfile.open(fileobj=decoded, mode="r|" if streaming else "r:",
-                              tarinfo=StrictTarInfo) as tar:
-                yield tar
+            yield decoded
 
 
-def check_payload(payload):
+@contextmanager
+def strict_tar(stream, *, streaming=False):
+    with decoded_stream(stream) as decoded:
+        with tarfile.open(fileobj=decoded, mode="r|" if streaming else "r:",
+                          tarinfo=StrictTarInfo) as tar:
+            yield tar
+
+
+def verified_debian_layer(outer, layer_member):
+    digest = hashlib.sha256()
+    try:
+        stream = outer.extractfile(layer_member)
+        if stream is None:
+            return False
+        with decoded_stream(stream) as decoded:
+            while chunk := decoded.read(65536):
+                digest.update(chunk)
+    except (OSError, EOFError, ValueError, tarfile.TarError, zlib.error):
+        # A failed provenance probe grants no exception: reject the filename
+        # as before. The primary archive traversal remains strict.
+        return False
+    return digest.hexdigest() == DEBIAN_BASE_DIFF_ID
+
+
+def check_payload(payload, *, skip_private_key=False):
     for match in LITERAL.finditer(payload):
         value = match.group("quoted") or match.group("bare")
         key = match.group("key").lower()
@@ -89,11 +119,11 @@ def check_payload(payload):
                 and (match.group("quoted") or b"-" in value or b"_" in value
                      or bare_literal)):
             raise GateError("prohibited: literal credential (redacted)")
-    if re.search(rb"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----", payload):
+    if not skip_private_key and re.search(rb"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----", payload):
         raise GateError("prohibited: private key (redacted)")
 
 
-def check_stream(stream, size):
+def check_stream(stream, size, *, skip_private_key=False):
     if not isinstance(size, int) or size < 0:
         raise GateError("malformed/read: invalid payload size")
     remaining = size
@@ -105,16 +135,21 @@ def check_stream(stream, size):
         if len(chunk) > remaining:
             raise GateError("malformed/read: oversized payload")
         remaining -= len(chunk)
-        check_payload(overlap + chunk)
+        if skip_private_key:
+            check_payload(overlap + chunk, skip_private_key=True)
+        else:
+            check_payload(overlap + chunk)
         overlap = (overlap + chunk)[-2048:]
 
 
-def check_path(name, *, directory=False):
+def check_path(name, *, directory=False, skip_artifact=False):
     path = PurePosixPath(name)
     if path.is_absolute() or ".." in path.parts or "\\" in name or "\x00" in name:
         raise GateError("malformed/read: invalid archive path")
     if any(part.lower().startswith(".env") for part in path.parts):
         raise GateError("prohibited: environment artifact")
+    if skip_artifact:
+        return
     # Code exceptions apply to artifact type, never an entire installation tree.
     dependency = bool(re.match(r"^(?:opt/venv/lib|usr/local/lib|usr/lib)/python3(?:[.]\d+)?/", str(path)))
     code = dependency and (directory or path.suffix in CODE_SUFFIXES)
@@ -173,7 +208,7 @@ def scan_archive(path):
                 layers = entry["Layers"]
                 if not isinstance(layers, list) or not layers:
                     raise GateError("missing image layers")
-                for layer in layers:
+                for layer_index, layer in enumerate(layers):
                     layer_member = outer.getmember(layer)
                     if not layer_member.isfile():
                         raise GateError("malformed/read: non-file layer")
@@ -187,7 +222,14 @@ def scan_archive(path):
                             if member.name in seen:
                                 raise GateError("malformed/read: duplicate layer member")
                             seen.add(member.name)
-                            check_path(member.name, directory=member.isdir())
+                            debian_candidate = (
+                                layer_index == 0
+                                and member.name == "etc/pam.d/common-password"
+                                and member.type in (tarfile.REGTYPE, tarfile.AREGTYPE)
+                            )
+                            debian_verified = debian_candidate and verified_debian_layer(outer, layer_member)
+                            check_path(member.name, directory=member.isdir(),
+                                       skip_artifact=debian_verified)
                             if member.issym() or member.islnk():
                                 check_link(member.name, member.linkname, symbolic=member.issym())
                             if member.isfile():
@@ -195,7 +237,23 @@ def scan_archive(path):
                                 if stream is None:
                                     raise GateError("unreadable layer payload")
                                 with stream:
-                                    check_stream(stream, member.size)
+                                    gnutls_candidate = (
+                                        layer_index == 0
+                                        and member.name == "usr/lib/x86_64-linux-gnu/libgnutls.so.30.34.3"
+                                        and member.type in (tarfile.REGTYPE, tarfile.AREGTYPE)
+                                    )
+                                    if gnutls_candidate and verified_debian_layer(outer, layer_member):
+                                        # Read only the current member: name lookup is unsafe on a
+                                        # streaming tar. Verified layer bytes bound this allocation.
+                                        payload = stream.read(member.size)
+                                        if len(payload) != member.size:
+                                            raise GateError("malformed/read: truncated payload")
+                                        if hashlib.sha256(payload).hexdigest() == DEBIAN_GNUTLS_SHA256:
+                                            check_stream(io.BytesIO(payload), member.size, skip_private_key=True)
+                                        else:
+                                            check_stream(io.BytesIO(payload), member.size)
+                                    else:
+                                        check_stream(stream, member.size)
     except GateError:
         raise
     except (OSError, EOFError, ValueError, KeyError, TypeError, AttributeError, tarfile.TarError) as error:

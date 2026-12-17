@@ -1,5 +1,6 @@
 """Synthetic Docker-save regression fixtures; no real data or credentials."""
 import gzip
+import hashlib
 import io
 import json
 import subprocess
@@ -266,3 +267,136 @@ class ImageGateTests(unittest.TestCase):
             ):
                 with self.subTest(value=value, config=config):
                     self.scan(image(config=config))
+
+    def test_verified_debian_pam_file_raw_and_gzip(self):
+        layer = archive({
+            "etc/pam.d/common-password": b"# synthetic PAM configuration\n",
+            "usr/share/example.txt": b"synthetic filler\n" * 10000,
+        })
+        digest = hashlib.sha256(layer).hexdigest()
+        with patch.object(image_gate, "DEBIAN_BASE_DIFF_ID", digest, create=True):
+            for compress in (lambda value: value, gzip.compress):
+                with self.subTest(compress=compress):
+                    self.scan(image([compress(layer)]))
+
+    def test_debian_exception_requires_first_layer_bytes_not_config(self):
+        layer = archive({"etc/pam.d/common-password": b"# synthetic PAM configuration\n"})
+        digest = hashlib.sha256(layer).hexdigest()
+        forged = {"rootfs": {"type": "layers", "diff_ids": ["sha256:" + digest]}}
+        with patch.object(image_gate, "DEBIAN_BASE_DIFF_ID", digest, create=True):
+            for layers in ([archive({"app/main.py": b"pass"}), layer],
+                           [archive({"etc/pam.d/common-password": b"# changed synthetic\n"})]):
+                with self.subTest(layers=len(layers)), self.assertRaises(image_gate.GateError):
+                    self.scan(image(layers, config=forged))
+
+    def test_unverified_pam_filename_still_rejected_with_damaged_gzip_trailer(self):
+        layer = archive({
+            "etc/pam.d/common-password": b"# synthetic\n",
+            "app/filler": b"synthetic filler\n" * 10000,
+        })
+        compressed = gzip.compress(layer)
+        bad_trailer = compressed[:-8] + bytes([compressed[-8] ^ 1]) + compressed[-7:]
+        with patch.object(image_gate, "DEBIAN_BASE_DIFF_ID", hashlib.sha256(layer).hexdigest()):
+            with self.assertRaisesRegex(image_gate.GateError, "^prohibited: artifact path$"):
+                self.scan(image([bad_trailer]))
+
+    def test_debian_exception_requires_exact_name_and_regular_type(self):
+        for name, kind in (("etc/pam.d/common-password.bak", tarfile.REGTYPE),
+                           ("./etc/pam.d/common-password", tarfile.REGTYPE),
+                           ("etc/pam.d/common-password", tarfile.DIRTYPE),
+                           ("etc/pam.d/common-password", tarfile.SYMTYPE),
+                           ("etc/pam.d/common-password", tarfile.LNKTYPE)):
+            output = io.BytesIO()
+            with tarfile.open(fileobj=output, mode="w") as tar:
+                member = tarfile.TarInfo(name)
+                member.type = kind
+                member.linkname = "app/main.py"
+                tar.addfile(member)
+            layer = output.getvalue()
+            with self.subTest(name=name, kind=kind), patch.object(
+                image_gate, "DEBIAN_BASE_DIFF_ID", hashlib.sha256(layer).hexdigest(), create=True
+            ), self.assertRaises(image_gate.GateError):
+                self.scan(image([layer]))
+
+    def test_verified_debian_layer_still_checks_payload_and_other_artifacts(self):
+        for entries, message in (
+            ({"etc/pam.d/common-password": b"TOKEN=SyntheticExample123\n"},
+             "prohibited: literal credential (redacted)"),
+            ({"etc/pam.d/common-password": b"# synthetic\n", "app/patient.csv": b"synthetic"},
+             "prohibited: artifact path"),
+        ):
+            layer = archive(entries)
+            with patch.object(image_gate, "DEBIAN_BASE_DIFF_ID", hashlib.sha256(layer).hexdigest(), create=True):
+                with self.assertRaises(image_gate.GateError) as error:
+                    self.scan(image([layer]))
+                self.assertEqual(str(error.exception), message)
+                self.assertNotIn("SyntheticExample123", str(error.exception))
+
+    def test_gnutls_verified_fixture_markers(self):
+        name = "usr/lib/x86_64-linux-gnu/libgnutls.so.30.34.3"
+        marker = b"-----BEGIN " + b"PRIVATE KEY-----"
+        payload = b"inert upstream self-test text\0" + marker + b"\0inert text"
+        for kind in (tarfile.REGTYPE, tarfile.AREGTYPE):
+            output = io.BytesIO()
+            with tarfile.open(fileobj=output, mode="w") as tar:
+                member = tarfile.TarInfo(name)
+                member.type, member.size = kind, len(payload)
+                tar.addfile(member, io.BytesIO(payload))
+            layer = output.getvalue()
+            with patch.object(image_gate, "DEBIAN_BASE_DIFF_ID", hashlib.sha256(layer).hexdigest()), patch.object(
+                image_gate, "DEBIAN_GNUTLS_SHA256", hashlib.sha256(payload).hexdigest(), create=True
+            ):
+                for compress in (lambda data: data, gzip.compress):
+                    with self.subTest(kind=kind, compressed=compress is gzip.compress):
+                        self.scan(image([compress(layer)]))
+
+    def test_gnutls_exception_boundaries(self):
+        name = "usr/lib/x86_64-linux-gnu/libgnutls.so.30.34.3"
+        marker = b"-----BEGIN " + b"PRIVATE KEY-----"
+        payload = b"inert text\0" + marker + b"\0inert text"
+        original = archive({name: payload})
+        forged = {"rootfs": {"diff_ids": ["sha256:" + hashlib.sha256(original).hexdigest()]}}
+        cases = [
+            ("modified member", archive({name: payload + b"changed"}), True, False),
+            ("wrong path", archive({name + ".bak": payload}), True, False),
+            ("unverified layer", archive({name: payload, "app/main.py": b"pass"}), False, False),
+            ("later layer", original, True, True),
+            ("elsewhere", archive({name: payload, "app/main.py": marker}), True, False),
+            ("literal", archive({name: payload + b"\nTOKEN=SyntheticExample123\n"}), True, False),
+        ]
+        output = io.BytesIO()
+        with tarfile.open(fileobj=output, mode="w") as tar:
+            member = tarfile.TarInfo(name)
+            member.type, member.size = tarfile.CONTTYPE, len(payload)
+            tar.addfile(member, io.BytesIO(payload))
+        cases.append(("nonordinary type", output.getvalue(), True, False))
+        for label, layer, repin_layer, later in cases:
+            file_digest = hashlib.sha256(
+                payload + b"\nTOKEN=SyntheticExample123\n" if label == "literal" else payload
+            ).hexdigest()
+            with self.subTest(case=label), patch.object(
+                image_gate, "DEBIAN_BASE_DIFF_ID", hashlib.sha256(layer if repin_layer else original).hexdigest()
+            ), patch.object(image_gate, "DEBIAN_GNUTLS_SHA256", file_digest, create=True):
+                layers = [archive({"app/main.py": b"pass"}), layer] if later else [layer]
+                with self.assertRaises(image_gate.GateError):
+                    self.scan(image(layers, config=forged))
+
+    def test_gnutls_verified_candidate_keeps_strict_tar_and_link_checks(self):
+        name = "usr/lib/x86_64-linux-gnu/libgnutls.so.30.34.3"
+        payload = b"inert text\0" + b"-----BEGIN " + b"PRIVATE KEY-----"
+        output = io.BytesIO()
+        with tarfile.open(fileobj=output, mode="w") as tar:
+            member = tarfile.TarInfo(name)
+            member.size = len(payload)
+            tar.addfile(member, io.BytesIO(payload))
+            link = tarfile.TarInfo("app/reference")
+            link.type, link.linkname = tarfile.SYMTYPE, "/app/patient.csv"
+            tar.addfile(link)
+        malformed = archive({name: payload})[:-1]
+        for layer in (output.getvalue(), malformed):
+            for compress in (lambda data: data, gzip.compress):
+                with self.subTest(length=len(layer), compressed=compress is gzip.compress), patch.object(
+                    image_gate, "DEBIAN_BASE_DIFF_ID", hashlib.sha256(layer).hexdigest()
+                ), patch.object(image_gate, "DEBIAN_GNUTLS_SHA256", hashlib.sha256(payload).hexdigest()):
+                    with self.assertRaises(image_gate.GateError):
+                        self.scan(image([compress(layer)]))
