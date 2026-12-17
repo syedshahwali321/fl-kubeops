@@ -133,7 +133,7 @@ jobs:
           test "$(docker run --rm --entrypoint python "$IMAGE" -c 'import torch; print(torch.__version__)')" = '2.15.0+cpu'
           python3 tools/image_gate.py "$IMAGE"
       - name: Scan image for fixable critical vulnerabilities
-        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: fl-kubeops-client:ci
           format: table
