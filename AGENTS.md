@@ -41,7 +41,7 @@ Application code: Operator Python code, Client Python code.
 <!-- BEGIN GENERATED:commands -->
 - `make docs`: regenerate README/AGENTS/sprint docs from project.toml and the repo
 - `make docs-check`: fail if docs are out of date or a repo rule is broken (same check CI runs)
-- `make test-tools`: run the unit tests of tools/docs.py
+- `make test-tools`: run repository tooling unit tests
 - `make hooks`: enable the pre-commit hook that runs `make docs` automatically (run once per clone)
 - `make lint`: ruff check
 - `make cluster-up`: create the k3d cluster (1 server + 4 agents)

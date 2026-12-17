@@ -131,7 +131,7 @@ jobs:
         run: |
           test "$(docker image inspect "$IMAGE" --format '{{.Config.User}}')" = '10001:10001'
           test "$(docker run --rm --entrypoint python "$IMAGE" -c 'import torch; print(torch.__version__)')" = '2.15.0+cpu'
-          ! docker save "$IMAGE" | strings | grep -Eqi '(^|[/_.-])(\.env|secret|password|token|xray|patient|dataset)([/_.-]|$)'
+          python3 tools/image_gate.py "$IMAGE"
       - name: Scan image for fixable critical vulnerabilities
         uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.36.0
         with:

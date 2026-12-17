@@ -107,7 +107,7 @@ purpose = "fail if docs are out of date or a repo rule is broken (same check CI 
 [[command]]
 cmd = "make test-tools"
 target = "test-tools"
-purpose = "run the unit tests of tools/docs.py"
+purpose = "run repository tooling unit tests"
 [[command]]
 cmd = "make hooks"
 target = "hooks"
