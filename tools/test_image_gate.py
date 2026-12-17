@@ -168,6 +168,21 @@ class ImageGateTests(unittest.TestCase):
                 "opt/venv/lib/python3.12/site-packages/torch/utils/data/patient", directory=True
             )
 
+    def test_verified_python_base_code_is_narrowly_allowed(self):
+        image_gate.check_path(
+            "usr/local/include/python3.12/internal/pycore_token.h",
+            verified_base=True,
+        )
+        image_gate.check_path(
+            "usr/share/perl5/Debconf/Element/Dialog/Password.pm",
+            verified_base=True,
+        )
+        with self.assertRaises(image_gate.GateError):
+            image_gate.check_path(
+                "usr/local/include/python3.12/internal/patient.csv",
+                verified_base=True,
+            )
+
     def test_ordinary_inventory_paths(self):
         for name in (
             'usr/local/lib/python3.12/token.py',
@@ -271,6 +286,10 @@ class ImageGateTests(unittest.TestCase):
     def test_verified_debian_pam_file_raw_and_gzip(self):
         layer = archive({
             "etc/pam.d/common-password": b"# synthetic PAM configuration\n",
+            "usr/share/pam/common-password": b"# synthetic PAM configuration\n",
+            "usr/share/pam/common-password.md5sums": b"synthetic md5sum\n",
+            "var/lib/pam/password": b"Module: unix\n",
+            "var/cache/debconf/passwords.dat": b"",
             "usr/share/example.txt": b"synthetic filler\n" * 10000,
         })
         digest = hashlib.sha256(layer).hexdigest()

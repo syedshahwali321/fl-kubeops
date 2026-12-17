@@ -23,10 +23,28 @@ ARTIFACT = re.compile(r"(?:^|[._-])(secrets?|passwords?|tokens?|xray|patients?|d
 # Uncompressed Debian layer SHA-256 from the verified linux/amd64 Python base
 # manifest pinned in clients/Dockerfile (1475c4f5b6bcb7d35e57661d6f5d7429ec4041275633c15f2b49350ac898276d).
 DEBIAN_BASE_DIFF_ID = "606229031e76a82c486df00d2565c45a89bb848a4df0fb315d9c4c47b3682530"
+# Uncompressed DiffIDs for the remaining verified linux/amd64 Python base
+# layers from the manifest pinned in clients/Dockerfile.
+PYTHON_BASE_DIFF_IDS = (
+    "sha256:606229031e76a82c486df00d2565c45a89bb848a4df0fb315d9c4c47b3682530",
+    "sha256:72848163ac6321aa287995de02fb1e92c4e0ebe0e614914a12032aee5cd7788c",
+    "sha256:1883e6af60b2a609c53a242bb4a3f8e9ebe1712093e5f204824b6b7b2c506fba",
+    "sha256:084d83421e337facb6bb8c3089fbf43b92b89646a7ce31a2ee98f3193c89b739",
+)
+DEBIAN_BASE_PAM_PATHS = {
+    "etc/pam.d/common-password",
+    "usr/share/pam/common-password",
+    "usr/share/pam/common-password.md5sums",
+    "var/lib/pam/password",
+    "var/cache/debconf/passwords.dat",
+}
 # Exact Debian libgnutls30 3.7.9-2+deb12u7 binary; public upstream
 # self-test fixtures verified in provenance t_fcaa5f67 (approval t_8c8f629b).
 DEBIAN_GNUTLS_SHA256 = "779b25d20249988bea2c1aa6bbeb218f5ae7ea8a9d30ce4f54ea37372965cc4b"
-CODE_SUFFIXES = {".py", ".pyi", ".pyc", ".so", ".h", ".hpp", ".c", ".cpp", ".xsl"}
+CODE_SUFFIXES = {
+    ".py", ".pyi", ".pyc", ".so", ".h", ".hpp", ".c", ".cpp", ".xsl",
+    ".pm", ".pl", ".css",
+}
 LITERAL = re.compile(
     rb'''(?ix)(?<![a-z0-9_])["']?\b(?P<key>(?:[a-z0-9]+[_-])*(?:secret|password|passwd|token|api_key|private_key))["']?
     \s*(?P<separator>:(?!\s*=)|=(?!\s*=))\s*
@@ -142,7 +160,7 @@ def check_stream(stream, size, *, skip_private_key=False):
         overlap = (overlap + chunk)[-2048:]
 
 
-def check_path(name, *, directory=False, skip_artifact=False):
+def check_path(name, *, directory=False, skip_artifact=False, verified_base=False):
     path = PurePosixPath(name)
     if path.is_absolute() or ".." in path.parts or "\\" in name or "\x00" in name:
         raise GateError("malformed/read: invalid archive path")
@@ -152,11 +170,20 @@ def check_path(name, *, directory=False, skip_artifact=False):
         return
     # Code exceptions apply to artifact type, never an entire installation tree.
     dependency = bool(re.match(r"^(?:opt/venv/lib|usr/local/lib|usr/lib)/python3(?:[.]\d+)?/", str(path)))
-    code = dependency and (directory or path.suffix in CODE_SUFFIXES)
+    code = (
+        (dependency and (directory or path.suffix in CODE_SUFFIXES))
+        or (verified_base and path.suffix in CODE_SUFFIXES)
+    )
     for part in path.parts:
         for match in ARTIFACT.finditer(part):
             stem = match.group(1).lower()
-            if code and stem in {"data", "dataset", "datasets", "token", "tokens", "secrets"}:
+            if (
+                code
+                and (
+                    verified_base
+                    or stem in {"data", "dataset", "datasets", "token", "tokens", "secrets"}
+                )
+            ):
                 continue
             raise GateError("prohibited: artifact path")
 
@@ -205,6 +232,13 @@ def scan_archive(path):
                 ):
                     raise GateError("invalid image history")
                 check_payload(json.dumps(config).encode())
+                diff_ids = []
+                if isinstance(config.get("rootfs"), dict):
+                    diff_ids = config["rootfs"].get("diff_ids", [])
+                python_base_verified = (
+                    isinstance(diff_ids, list)
+                    and tuple(diff_ids[:len(PYTHON_BASE_DIFF_IDS)]) == PYTHON_BASE_DIFF_IDS
+                )
                 layers = entry["Layers"]
                 if not isinstance(layers, list) or not layers:
                     raise GateError("missing image layers")
@@ -224,12 +258,20 @@ def scan_archive(path):
                             seen.add(member.name)
                             debian_candidate = (
                                 layer_index == 0
-                                and member.name == "etc/pam.d/common-password"
+                                and member.name in DEBIAN_BASE_PAM_PATHS
                                 and member.type in (tarfile.REGTYPE, tarfile.AREGTYPE)
                             )
-                            debian_verified = debian_candidate and verified_debian_layer(outer, layer_member)
+                            debian_verified = (
+                                debian_candidate
+                                and verified_debian_layer(outer, layer_member)
+                                and (
+                                    member.name != "var/cache/debconf/passwords.dat"
+                                    or member.size == 0
+                                )
+                            )
                             check_path(member.name, directory=member.isdir(),
-                                       skip_artifact=debian_verified)
+                                       skip_artifact=debian_verified,
+                                       verified_base=(python_base_verified and layer_index < len(PYTHON_BASE_DIFF_IDS)))
                             if member.issym() or member.islnk():
                                 check_link(member.name, member.linkname, symbolic=member.issym())
                             if member.isfile():
