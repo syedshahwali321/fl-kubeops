@@ -8,17 +8,20 @@ Use separate environments for the components that have dependency environments. 
 
 ```sh
 cd clients
-uv sync --locked
-uv run pytest
+uv sync --locked --all-groups
+uv run --locked pytest --cov=fl_client --cov-report=term-missing
+uv pip check --python .venv/bin/python
 cd ../operator
-uv sync --locked
+uv sync --locked --all-groups
+PYTHONPATH=src uv run --locked pytest tests --cov=fl_operator --cov-report=term-missing --cov-fail-under=80
+uv pip check --python .venv/bin/python
 cd ..
 make test-tools
 make lint
 make docs-check
 ```
 
-`clients/pyproject.toml` selects the explicit PyTorch CPU wheel index (`https://download.pytorch.org/whl/cpu`); `clients/uv.lock` pins the resolved source and artifacts. The client and operator each have their own `pyproject.toml`, `uv.lock`, and hashed `requirements.lock`; the pipeline is still only a placeholder and has no dependency environment. `uv sync --locked` uses the checked-in uv lock; do not regenerate or modify dependency versions as part of setup. No shared environment is used. The operator sequence intentionally stops after dependency sync: `operator/tests` has no tests, so `uv run pytest` exits 5 with no tests collected. Operator behavior and tests are not implemented yet.
+`clients/pyproject.toml` selects the explicit PyTorch CPU wheel index (`https://download.pytorch.org/whl/cpu`); `clients/uv.lock` pins the resolved source and artifacts. The client and operator each have their own `pyproject.toml`, `uv.lock`, and hashed `requirements.lock`; the pipeline is still only a placeholder and has no dependency environment. `uv sync --locked --all-groups` uses the checked-in uv lock; do not regenerate or modify dependency versions as part of setup. No shared environment is used. Both suites run locally without a cluster; operator tests use mocked handler inputs and loggers. The operator has no installed-package build configuration, so `PYTHONPATH=src` is required.
 
 ## Build and self-check the client image
 
@@ -30,6 +33,8 @@ docker run --rm --read-only --security-opt=no-new-privileges --cap-drop=ALL fl-k
 The Dockerfile itself checks that imported torch reports exactly `2.15.0+cpu` during build. The runtime command should print `selfcheck: ok`, Python and torch versions, and `cuda: unavailable`. The image uses UID/GID 10001; the Kubernetes Jobs additionally set `runAsNonRoot`, `readOnlyRootFilesystem`, `allowPrivilegeEscalation: false`, drop all capabilities, and use `RuntimeDefault` seccomp. No patient data or credentials belong in the image or build context.
 
 ## Create cluster and run smoke
+
+This is a manual live path and is not CI-gated. CI runs only the explicitly offline smoke check below; offline success is not live acceptance.
 
 ```sh
 make cluster-up
@@ -44,7 +49,7 @@ The image import is a local Docker-to-k3d operation and must use the repository 
 For a network-free, manifest-only check, use the smoke script with kubectl unavailable; the script then performs its built-in checks for the four Jobs and required security settings. This check does not import an image, contact Kubernetes, or run a workload:
 
 ```sh
-KUBECTL_BIN=fl-kubeops-kubectl-not-installed make smoke
+SMOKE_LIVE=0 KUBECTL_BIN=__missing__ make smoke
 ```
 
 With kubectl installed, plain `make smoke` also runs `kubectl apply --dry-run=client`, which may contact the configured API server to fetch its schema; it is not guaranteed to be offline. A live run requires the cluster, matching kubeconfig, and the local image imported into the matching k3d cluster. The primary walkthrough above performs the import before the live command.
@@ -87,4 +92,4 @@ The default teardown removes the managed `fl-kubeops` cluster and `$HOME/.kube/f
 
 ## Scope and acceptance status
 
-This workflow verifies a client readiness smoke workload, not federated learning. End-to-end FL training, operator/CRD behavior, Flower SecAgg+ integration, Kubeflow Pipelines, and MLflow are **not implemented**. A successful local run is not a clean-VM acceptance result or hosted-CI result. The VM environment and non-author clean-VM walkthrough remain prerequisites; hosted CI results require an actual authorized workflow run. See `compatibility-matrix.md` for proposed SRS amendments (not advisor-approved).
+The live smoke checks a client CPU readiness workload. The operator already provides an FLCluster CRD, spec validation, a kopf acceptance scaffold and lifecycle JSON logging, with mocked unit tests. It creates no workloads and performs no training or round orchestration; `Active` means spec acceptance and `workloadReady` remains false. Dataset path validation checks syntax only and does not prove host filesystem locality. End-to-end FL training, Flower SecAgg+ integration, Kubeflow Pipelines, and MLflow are **not implemented**. Flower SecAgg+ is a chosen design only. A successful local run is not a clean-VM acceptance result or hosted-CI result. The VM environment and non-author clean-VM walkthrough remain prerequisites; hosted CI results require an actual authorized workflow run. See `compatibility-matrix.md` for proposed SRS amendments (not advisor-approved).

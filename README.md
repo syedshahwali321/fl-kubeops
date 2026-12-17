@@ -13,6 +13,8 @@ Advisor / Product Owner: Prof. Dr. Saira Andleeb Gillani
 
 Nothing in this section is typed by hand: it is computed from the files in the repo.
 
+Present behavior: the operator provides an FLCluster CRD, spec validation, a kopf acceptance scaffold and lifecycle JSON logging, with mocked unit tests. It creates no workloads and orchestrates no training or rounds. Dataset paths are syntax-checked only; host filesystem locality is not proven. The client only provides a CPU readiness self-check. Flower SecAgg+ is a chosen design with no integration. CI smoke is offline-only; offline success is not live acceptance. The manual live path in [`docs/dev-setup.md`](docs/dev-setup.md) is not CI-gated.
+
 ## What it will do
 1. An admin applies an `FLCluster` manifest (`kubectl apply -f flcluster.yaml`).
 2. A Python `kopf` operator creates and watches one FL client per hospital node on K3s.

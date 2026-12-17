@@ -66,6 +66,30 @@ jobs:
         working-directory: clients
         run: uv pip check --python .venv/bin/python
 
+  operator-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python 3.12
+        uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v6.0.0
+        with:
+          python-version: '3.12'
+      - name: Set up uv
+        uses: astral-sh/setup-uv@0c5e2b8115b80b4c7c5ddf6ffdd634974642d182 # v5.4.1
+        with:
+          version: 0.13.7
+          enable-cache: true
+          cache-dependency-glob: operator/uv.lock
+      - name: Install locked operator dependencies
+        working-directory: operator
+        run: uv sync --locked --all-groups
+      - name: Test operator with coverage
+        working-directory: operator
+        run: PYTHONPATH=src uv run --locked pytest tests --cov=fl_operator --cov-report=term-missing --cov-fail-under=80
+      - name: Check operator dependency tree
+        working-directory: operator
+        run: uv pip check --python .venv/bin/python
+
   dependency-audit:
     runs-on: ubuntu-24.04
     steps:
@@ -118,19 +142,11 @@ jobs:
           ignore-unfixed: true
           exit-code: '1'
 
-  smoke:
+  # Offline success is not live acceptance. The manual live path in
+  # docs/dev-setup.md is not CI-gated.
+  smoke-offline:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Validate smoke manifests offline
-        run: KUBECTL_BIN=__missing__ make smoke
-      - name: Run live k3d smoke when runner tools are available
-        if: ${{ hashFiles('deploy/k3s/cluster-up.sh') != '' }}
-        run: |
-          if command -v docker >/dev/null 2>&1 && command -v k3d >/dev/null 2>&1 && command -v kubectl >/dev/null 2>&1; then
-            make cluster-up
-            trap 'make cluster-down' EXIT
-            make smoke
-          else
-            echo 'Live k3d smoke skipped: Docker, k3d, and kubectl are not all installed.'
-          fi
+      - name: Validate smoke manifests offline only
+        run: SMOKE_LIVE=0 KUBECTL_BIN=__missing__ make smoke
