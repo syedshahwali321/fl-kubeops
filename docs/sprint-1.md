@@ -37,17 +37,17 @@ A task is ticked only when `done = true` in `project.toml` AND its evidence file
 - [ ] 3. Planning: create Notion cards for US-03, US-23, PB-26, E1, E2; reset the burndown to the real state (Faisal Khalid)
 - [ ] 4. Repo settings by the owner in GitHub UI: secret scanning, push protection, Dependabot, Actions default permissions = read (Repo owner)
 - [ ] 5. `ruff.toml`, per-component `pyproject.toml` + hashed lockfile (US-23) (M. Hammad)
-- [ ] 6. Prepare the VM: install pinned tools (details unknown: ask before writing VM commands) (Faisal Khalid)
+- [x] 6. Prepare the sole-machine acceptance environment (VM not required per owner clarification) (Faisal Khalid)
 - [ ] 7. `make cluster-up` / `make cluster-down`: 1 server + 4 agents, node labels, kubeconfig mode 0600 (Faisal Khalid)
 - [ ] 8. `clients/src/fl_client/` package with a `selfcheck` command + unit tests (M. Hammad)
 - [ ] 9. `clients/Dockerfile` + `.dockerignore` (non-root, no data, no secrets; hadolint clean) (Faisal Khalid)
 - [ ] 10. Manifests in `deploy/k3s/`: namespace `fl-system` (Pod Security `restricted`), ConfigMap, four per-node Jobs, smoke script (Faisal Khalid)
 - [ ] 11. `.github/workflows/ci.yml`: lint, test, audit, docker build + scan + selfcheck, k3d smoke; actions pinned by SHA; Dependabot config (Wajeeh ur Rehman)
 - [ ] 12. Branch ruleset on `main` (owner, GitHub UI), CODEOWNERS, CONTRIBUTING (Wajeeh ur Rehman)
-- [ ] 13. ADR 0003 (SMPC library) + advisor acknowledgement (Shah Wali)
+- [x] 13. ADR 0003 (SMPC library) + advisor acknowledgement (acknowledgement owner-reported) (Shah Wali)
 - [ ] 14. `docs/compatibility-matrix.md`, ADR 0001 (Python 3.12), ADR 0002 (K3s `v1.36.6+k3s1`), `docs/dev-setup.md`, list of SRS amendments (M. Hammad)
-- [ ] 15. A non-author follows `docs/dev-setup.md` on a clean VM state (Shah Wali)
-- [ ] 16. Review/demo, tag `sprint-01`, retro (All)
+- [x] 15. Clean sole-machine non-author walkthrough (VM not required per owner clarification) (Shah Wali)
+- [x] 16. Review/demo, tag `sprint-01`, retro (review/demo/retro owner-attested; annotated sprint tag verified) (All)
 <!-- END GENERATED:tasks -->
 
 ## Acceptance criteria
