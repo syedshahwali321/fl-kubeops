@@ -389,3 +389,12 @@ text = "Unit coverage >= 80% on new code (adjust after first measurement); no fi
 [[ac]]
 id = "AC7"
 text = "ADR 0003 merged with a recommendation and advisor acknowledgement."
+[[decision]]
+topic = "Dockerfile lint"
+value = "hadolint/hadolint-action `v3.5.0` at immutable commit `06be81baf89a55ffd0e24b8f04a4185738dd3387`; action image `ghcr.io/hadolint/hadolint:v2.15.1-debian@sha256:9a3944b7fddcb947d1ffd90829ac1a6e5c30479223358f249d8b96c7d0019e27`"
+short = "hadolint 2.15.1"
+
+[[decision]]
+topic = "Repository secret scan"
+value = "Trivy CLI `v0.69.3` via retained immutable `aquasecurity/trivy-action` revision `57a97c7e7821a5776cebc9bb87c984fa69cba8f1`; existing action revision retained without asserting its upstream tag"
+short = "Trivy 0.69.3"
