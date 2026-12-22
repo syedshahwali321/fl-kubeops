@@ -179,6 +179,9 @@ value = "`pytest==9.2.0`, `pytest-cov==7.1.0`"
 short = "pytest 9.2.0"
 pins = ["pytest==9.2.0", "pytest-cov==7.1.0"]
 [[decision]]
+topic = "Client coverage gate"
+value = "Run `uv run --locked pytest --cov=fl_client --cov-report=term-missing --cov-fail-under=80` from `clients/`; whole-package client coverage must be at least 80%."
+[[decision]]
 topic = "Dependency locking"
 value = "`uv==0.13.7` with hashes (`uv pip compile --generate-hashes`), one lockfile per component"
 short = "uv 0.13.7"

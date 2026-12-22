@@ -18,6 +18,23 @@ def job_body(name):
 
 
 class CiGateTests(unittest.TestCase):
+    def test_client_tests_enforce_whole_package_coverage_floor(self):
+        job = job_body("client-tests")
+        for step in (
+            "      - name: Install locked client dependencies\n"
+            "        working-directory: clients\n"
+            "        run: uv sync --locked --all-groups\n",
+            "      - name: Test client with coverage\n"
+            "        working-directory: clients\n"
+            "        run: uv run --locked pytest --cov=fl_client "
+            "--cov-report=term-missing --cov-fail-under=80\n",
+            "      - name: Check client dependency tree\n"
+            "        working-directory: clients\n"
+            "        run: uv pip check --python .venv/bin/python\n",
+        ):
+            with self.subTest(step=step):
+                self.assertIn(step, job)
+
     def test_hadolint_gate_is_pinned_and_has_no_suppressions(self):
         job = job_body("hadolint")
         self.assertRegex(

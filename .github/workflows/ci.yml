@@ -91,7 +91,7 @@ jobs:
         run: uv sync --locked --all-groups
       - name: Test client with coverage
         working-directory: clients
-        run: uv run --locked pytest --cov=fl_client --cov-report=term-missing
+        run: uv run --locked pytest --cov=fl_client --cov-report=term-missing --cov-fail-under=80
       - name: Check client dependency tree
         working-directory: clients
         run: uv pip check --python .venv/bin/python

@@ -42,4 +42,16 @@ Local checks on this candidate:
 
 No hosted CI/PR test, push, PR creation, repository-setting change, cluster operation, new VM run, or image build was performed for this integration. No additional commit of the closeout edits was made. This is an uncommitted closeout candidate for owner review, not a claim of full AC4 acceptance or Sprint 1 completion.
 
+## Local AC6 client coverage verification (2026-12-21)
+
+Local-only candidate: `/home/syedshahwali/fl-kubeops-sprint1-ac6-coverage`, branch `fix/sprint1-ac6-client-coverage`, base HEAD `3148d01efb7ebbfb72cd3f7d685856c2f382b4e7`; the coverage changes are uncommitted. CI and the matching developer command now specify `--cov-fail-under=80` for the whole `fl_client` package. Existing dependency pins and other CI gates are unchanged.
+
+- From `clients/`, `uv run --locked pytest --cov=fl_client --cov-report=term-missing --cov-fail-under=80`: **9 passed**, 33 statements, 4 missed, **87.88%** total coverage (table rounds to 88%), exit 0. Environment: Python 3.12.16, uv 0.13.7, pytest 9.2.0, pytest-cov 7.1.0.
+- `uv pip check --python .venv/bin/python`: **19 packages** checked; all installed packages compatible.
+- Below-floor control used only a scratch import-only test, not a repository fixture. From `clients/`: `COVERAGE_FILE="$CONTROL/.coverage" uv run --locked pytest "$CONTROL/test_coverage_control.py" --confcutdir="$CONTROL" -o cache_dir="$CONTROL/.pytest_cache" --cov=fl_client --cov-report=term-missing --cov-fail-under=80`, where `CONTROL=/home/syedshahwali/.hermes/profiles/coder/cache/scratch/ac6-negative-control`. Result: **1 passed**, 33 statements, 26 missed, **21.21%** coverage, exit **1**, with `FAIL Required test coverage of 80% not reached`. Both package modules were measured; there was no import/tool failure. The control imports `fl_client` and asserts its module name; no patient or patient-like data is used.
+- Focused regression command `python3 -m unittest tools.test_ci_gates.CiGateTests.test_client_tests_enforce_whole_package_coverage_floor -v`: observed **RED** (`Ran 1 test`, one assertion failure because the client CI command lacked the floor), then **GREEN** (`Ran 1 test`, `OK`).
+- `make docs`: `docs written; all checks passed`; `make docs-check`: `docs OK`; `make test-tools`: **50 tests**, `OK`; `make lint`: `All checks passed!`; `git diff --check`: exit 0. Image-gate rejection messages in the tooling suite are expected negative controls.
+
+This verifies the client coverage portion locally, not full AC6 or Sprint 1 acceptance. No image build/vulnerability scan, hosted CI/PR test, commit, push, PR creation, settings change, Wiki/Notion change, or cluster operation was performed for this coverage work. AC wording and task flags remain unchanged; Sprint 1 remains **IN PROGRESS**. The historical image evidence above is not a new image validation of this candidate.
+
 This note records the sole-machine acceptance walkthrough and its stated evidence. It does not claim a VM was tested, a hosted deployment occurred, or an image was published.

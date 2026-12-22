@@ -77,6 +77,7 @@ Each of `operator/`, `clients/`, `pipeline/` gets its **own** `pyproject.toml` a
 | Operator framework | `kopf==1.45.2` |
 | Lint + format | `ruff==0.17.4` (exact pin). Do not install flake8 or black |
 | Tests | `pytest==9.2.0`, `pytest-cov==7.1.0` |
+| Client coverage gate | Run `uv run --locked pytest --cov=fl_client --cov-report=term-missing --cov-fail-under=80` from `clients/`; whole-package client coverage must be at least 80%. |
 | Dependency locking | `uv==0.13.7` with hashes (`uv pip compile --generate-hashes`), one lockfile per component |
 | SMPC library | Flower SecAgg+ (flwr==1.43.0, Apache-2.0). Implements Bonawitz et al. (2017) threshold secure aggregation: server learns only the aggregate, never individual updates; tolerates 1-of-4 client dropout (threshold t = 3 of n = 4). Decided in ADR 0003. |
 | GenAI dataset | Chest x-ray images and tabular patient records sourced from Shaukat Khanum Memorial Cancer Research Centre. Data stays on the hospital node at all times (NFR-C01); no patient data enters git or any container image. |

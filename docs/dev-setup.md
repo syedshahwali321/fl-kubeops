@@ -9,7 +9,7 @@ Use separate environments for the components that have dependency environments. 
 ```sh
 cd clients
 uv sync --locked --all-groups
-uv run --locked pytest --cov=fl_client --cov-report=term-missing
+uv run --locked pytest --cov=fl_client --cov-report=term-missing --cov-fail-under=80
 uv pip check --python .venv/bin/python
 cd ../operator
 uv sync --locked --all-groups
