@@ -32,3 +32,6 @@ RUN addgroup --system --gid 10001 flclient \
 
 USER 10001:10001
 ENTRYPOINT ["python", "-m", "fl_client"]
+
+# Synthetic negative control: Hadolint DL3004 (sudo in Dockerfile).
+RUN sudo true
