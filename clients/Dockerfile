@@ -33,5 +33,5 @@ RUN addgroup --system --gid 10001 flclient \
 USER 10001:10001
 ENTRYPOINT ["python", "-m", "fl_client"]
 
-# Synthetic negative control: Hadolint DL3007 (unpinned :latest tag).
-FROM alpine:latest AS synthetic_hadolint_negative_control
+# Synthetic negative control: Hadolint DL3003 (cd instead of WORKDIR).
+RUN cd /app
