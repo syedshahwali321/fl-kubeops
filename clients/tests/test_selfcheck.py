@@ -98,6 +98,11 @@ def test_module_cli_exits_nonzero_when_torch_cannot_import(tmp_path: Path) -> No
     assert result.stderr == "selfcheck: failed: torch is missing or cannot be imported\n"
 
 
+def test_ac4_synthetic_failure_control() -> None:
+    """Temporary AC4 control: this test must fail in hosted client-tests."""
+    assert False, "synthetic AC4 test failure control"
+
+
 def test_module_cli_runs_as_a_process() -> None:
     result = subprocess.run(
         [sys.executable, "-m", "fl_client"],
