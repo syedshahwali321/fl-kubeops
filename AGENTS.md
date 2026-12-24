@@ -13,7 +13,7 @@ University of Central Punjab BSCS final-year project, group F26CS023. The requir
 The SRS board says Sprints 1–5 are "Done". That is wrong. Ignore it. Work to do now: `docs/sprint-1.md`, in the order listed there.
 
 <!-- BEGIN GENERATED:state -->
-Current sprint: **Sprint 1 (Foundation)**, status **IN PROGRESS**.
+Current sprint: **Sprint 1 (Foundation)**, status **COMPLETE**.
 
 | Item | Status |
 | --- | --- |
