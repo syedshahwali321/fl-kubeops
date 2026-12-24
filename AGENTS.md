@@ -74,6 +74,7 @@ Each of `operator/`, `clients/`, `pipeline/` gets its **own** `pyproject.toml` a
 | Namespace | `fl-system` |
 | CRD | kind `FLCluster`, group `fl.kubeops.io`, CRD name `flclusters.fl.kubeops.io` |
 | PyTorch | `torch==2.15.0`, CPU build only (CPU wheel index NOT yet verified reachable) |
+| Torchvision | `torchvision==0.29.2+cpu`, sourced from the official PyTorch CPU wheel index |
 | Operator framework | `kopf==1.45.2` |
 | Lint + format | `ruff==0.17.4` (exact pin). Do not install flake8 or black |
 | Tests | `pytest==9.2.0`, `pytest-cov==7.1.0` |

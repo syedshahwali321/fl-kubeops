@@ -164,6 +164,11 @@ value = "`torch==2.15.0`, CPU build only (CPU wheel index NOT yet verified reach
 short = "torch 2.15.0 (CPU)"
 pins = ["torch==2.15.0"]
 [[decision]]
+topic = "Torchvision"
+value = "`torchvision==0.29.2+cpu`, sourced from the official PyTorch CPU wheel index"
+short = "torchvision 0.29.2+cpu"
+pins = ["torchvision==0.29.2+cpu"]
+[[decision]]
 topic = "Operator framework"
 value = "`kopf==1.45.2`"
 short = "kopf 1.45.2"

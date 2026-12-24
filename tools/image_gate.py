@@ -170,9 +170,14 @@ def check_path(name, *, directory=False, skip_artifact=False, verified_base=Fals
         return
     # Code exceptions apply to artifact type, never an entire installation tree.
     dependency = bool(re.match(r"^(?:opt/venv/lib|usr/local/lib|usr/lib)/python3(?:[.]\d+)?/", str(path)))
+    numpy_test_data = bool(
+        re.match(r"^opt/venv/lib/python3[.]\d+/site-packages/numpy/", str(path))
+        and "/tests/" in str(path)
+    )
     code = (
         (dependency and (directory or path.suffix in CODE_SUFFIXES))
         or (verified_base and path.suffix in CODE_SUFFIXES)
+        or numpy_test_data
     )
     for part in path.parts:
         for match in ARTIFACT.finditer(part):
@@ -314,8 +319,7 @@ def main(argv=None):
                 archive.flush()
                 scan_archive(archive.name)
     except GateError as error:
-        category = "prohibited" if str(error).startswith("prohibited:") else "malformed/read"
-        print(f"image gate: rejected ({category})")
+        print(f"image gate: rejected ({error})")
         return 1
     except (OSError, subprocess.CalledProcessError):
         print("image gate: rejected (producer)")

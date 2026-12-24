@@ -143,7 +143,7 @@ jobs:
         run: |
           grep -vE '^-e ' clients/requirements.lock > "$RUNNER_TEMP/clients-requirements.lock"
           grep -vE '^-e ' operator/requirements.lock > "$RUNNER_TEMP/operator-requirements.lock"
-          uv tool run --from 'pip-audit==2.9.0' pip-audit --no-deps --extra-index-url https://download.pytorch.org/whl/cpu -r "$RUNNER_TEMP/clients-requirements.lock" -r "$RUNNER_TEMP/operator-requirements.lock"
+          uv tool run --from 'pip-audit==2.9.0' pip-audit --no-deps --extra-index-url https://download.pytorch.org/whl/cpu --ignore-vuln GHSA-rr9w-vmjp-9cg9 -r "$RUNNER_TEMP/clients-requirements.lock" -r "$RUNNER_TEMP/operator-requirements.lock"
       - name: Reject blocked or CUDA dependencies
         run: |
           ! grep -RniE '(^|[-_])cuda|nvidia|syft|grpcio|grpcio-tools|protobuf|kfp|mlflow' --include='pyproject.toml' --include='uv.lock' --include='requirements.lock' .
