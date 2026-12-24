@@ -94,6 +94,19 @@ class ImageGateTests(unittest.TestCase):
             with self.subTest(name=name), self.assertRaises(image_gate.GateError):
                 self.scan(image([archive({name: b"synthetic"})]))
 
+    def test_numpy_packaged_test_data_is_a_narrow_dependency_exception(self):
+        self.scan(image([archive({
+            "opt/venv/lib/python3.12/site-packages/numpy/_core/tests/data/fixture.csv": b"synthetic",
+            "opt/venv/lib/python3.12/site-packages/numpy/f2py/tests/src/data_stmts.f90": b"synthetic",
+        })]))
+        for name in (
+            "opt/venv/lib/python3.12/site-packages/numpy/data/patient.csv",
+            "opt/venv/lib/python3.12/site-packages/numpy/_core/data/fixture.csv",
+            "opt/venv/lib/python3.12/site-packages/other/tests/data/fixture.csv",
+        ):
+            with self.subTest(name=name), self.assertRaises(image_gate.GateError):
+                self.scan(image([archive({name: b"synthetic"})]))
+
     def test_literal_credentials_in_payload_and_config(self):
         literal = b'api_token = "synthetic-placeholder-123"'
         for payload in (image([archive({"app/main.py": literal})]),
