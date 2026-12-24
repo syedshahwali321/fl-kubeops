@@ -314,8 +314,7 @@ def main(argv=None):
                 archive.flush()
                 scan_archive(archive.name)
     except GateError as error:
-        category = "prohibited" if str(error).startswith("prohibited:") else "malformed/read"
-        print(f"image gate: rejected ({category})")
+        print(f"image gate: rejected ({error})")
         return 1
     except (OSError, subprocess.CalledProcessError):
         print("image gate: rejected (producer)")

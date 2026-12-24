@@ -7,6 +7,7 @@ import subprocess
 import tarfile
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
@@ -155,6 +156,19 @@ class ImageGateTests(unittest.TestCase):
         with patch.object(image_gate.tarfile.TarFile, "extractfile", side_effect=OSError):
             with self.assertRaises(image_gate.GateError):
                 self.scan(image())
+
+    def test_main_reports_redacted_rejection_reason(self):
+        output = io.StringIO()
+        with patch.object(
+            image_gate,
+            "scan_archive",
+            side_effect=image_gate.GateError("prohibited: literal credential (redacted)"),
+        ), patch.object(image_gate.subprocess, "run"), redirect_stdout(output):
+            self.assertEqual(image_gate.main(["image"]), 1)
+        self.assertEqual(
+            output.getvalue(),
+            "image gate: rejected (prohibited: literal credential (redacted))\n",
+        )
 
     def test_torch_data_directories_are_narrow_exceptions(self):
         image_gate.check_path(
