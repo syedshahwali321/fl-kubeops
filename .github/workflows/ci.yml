@@ -42,6 +42,36 @@ jobs:
       - name: Lint Python
         run: make lint
 
+  hadolint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Lint client Dockerfile
+        uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
+        with:
+          dockerfile: clients/Dockerfile
+
+  source-secrets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: source
+          persist-credentials: false
+      - name: Scan checked-out source for secrets
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # retained immutable revision; upstream tag not asserted
+        with:
+          version: v0.69.3
+          scan-type: fs
+          scan-ref: source
+          scanners: secret
+          severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+          exit-code: '1'
+          format: template
+          template: '@source/tools/trivy-secret-count.tpl'
+
   client-tests:
     runs-on: ubuntu-24.04
     steps:
@@ -61,7 +91,7 @@ jobs:
         run: uv sync --locked --all-groups
       - name: Test client with coverage
         working-directory: clients
-        run: uv run --locked pytest --cov=fl_client --cov-report=term-missing
+        run: uv run --locked pytest --cov=fl_client --cov-report=term-missing --cov-fail-under=80
       - name: Check client dependency tree
         working-directory: clients
         run: uv pip check --python .venv/bin/python

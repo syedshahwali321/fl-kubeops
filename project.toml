@@ -6,7 +6,7 @@
 [project]
 name = "FL-KubeOps"
 sprint = "Sprint 1 (Foundation)"
-sprint_status = "IN PROGRESS"
+sprint_status = "COMPLETE"
 sprint_dates = "2026-11-09 to 2026-11-20 (assumed)"
 objective = "A new contributor can clone this repo, bring up a pinned K3s cluster (1 server + 4 hospital agent nodes), build and run the FL client container on it, and every PR is gated by automated lint, test, image-build and security checks. No federated-learning logic yet."
 capacity = "4 people x 10 h/week = 80 h per sprint (assumed, not confirmed); about 62 h planned"
@@ -179,6 +179,9 @@ value = "`pytest==9.2.0`, `pytest-cov==7.1.0`"
 short = "pytest 9.2.0"
 pins = ["pytest==9.2.0", "pytest-cov==7.1.0"]
 [[decision]]
+topic = "Client coverage gate"
+value = "Run `uv run --locked pytest --cov=fl_client --cov-report=term-missing --cov-fail-under=80` from `clients/`; whole-package client coverage must be at least 80%."
+[[decision]]
 topic = "Dependency locking"
 value = "`uv==0.13.7` with hashes (`uv pip compile --generate-hashes`), one lockfile per component"
 short = "uv 0.13.7"
@@ -306,66 +309,72 @@ evidence = ["project.toml", "tools/docs.py", ".githooks/pre-commit", ".github/wo
 [[task]]
 title = "Planning: create Notion cards for US-03, US-23, PB-26, E1, E2; reset the burndown to the real state"
 owner = "Faisal Khalid"
-done = false
+done = true
+evidence = ["docs/sprint-1-closeout.md"]
 [[task]]
 title = "Repo settings by the owner in GitHub UI: secret scanning, push protection, Dependabot, Actions default permissions = read"
 owner = "Repo owner"
-done = false
+done = true
+evidence = ["docs/sprint-1-closeout.md"]
 [[task]]
 title = "`ruff.toml`, per-component `pyproject.toml` + hashed lockfile (US-23)"
 owner = "M. Hammad"
-done = false
+done = true
 evidence = ["ruff.toml", "clients/pyproject.toml", "operator/pyproject.toml", "clients/requirements.lock", "operator/requirements.lock"]
 [[task]]
-title = "Prepare the VM: install pinned tools (details unknown: ask before writing VM commands)"
+title = "Prepare the sole-machine acceptance environment (VM not required per owner clarification)"
 owner = "Faisal Khalid"
-done = false
+done = true
+evidence = ["docs/sprint-1-closeout.md"]
 [[task]]
 title = "`make cluster-up` / `make cluster-down`: 1 server + 4 agents, node labels, kubeconfig mode 0600"
 owner = "Faisal Khalid"
-done = false
+done = true
 [[task]]
 title = "`clients/src/fl_client/` package with a `selfcheck` command + unit tests"
 owner = "M. Hammad"
-done = false
+done = true
 evidence = ["clients/src/fl_client/__main__.py", "clients/tests/**/test_*.py"]
 [[task]]
 title = "`clients/Dockerfile` + `.dockerignore` (non-root, no data, no secrets; hadolint clean)"
 owner = "Faisal Khalid"
-done = false
+done = true
 evidence = ["clients/Dockerfile", "clients/.dockerignore"]
 [[task]]
 title = "Manifests in `deploy/k3s/`: namespace `fl-system` (Pod Security `restricted`), ConfigMap, four per-node Jobs, smoke script"
 owner = "Faisal Khalid"
-done = false
+done = true
 evidence = ["deploy/k3s/**/*.yaml"]
 [[task]]
 title = "`.github/workflows/ci.yml`: lint, test, audit, docker build + scan + selfcheck, k3d smoke; actions pinned by SHA; Dependabot config"
 owner = "Wajeeh ur Rehman"
-done = false
+done = true
 evidence = [".github/workflows/ci.yml", ".github/dependabot.yml"]
 [[task]]
 title = "Branch ruleset on `main` (owner, GitHub UI), CODEOWNERS, CONTRIBUTING"
 owner = "Wajeeh ur Rehman"
-done = false
+done = true
+evidence = ["CODEOWNERS", "CONTRIBUTING.md", "docs/sprint-1-closeout.md"]
 [[task]]
-title = "ADR 0003 (SMPC library) + advisor acknowledgement"
+title = "ADR 0003 (SMPC library) + advisor acknowledgement (acknowledgement owner-reported)"
 owner = "Shah Wali"
-done = false
-evidence = ["docs/adr/0003-smpc-library.md"]
+done = true
+evidence = ["docs/adr/0003-smpc-library.md", "docs/sprint-1-closeout.md"]
 [[task]]
 title = "`docs/compatibility-matrix.md`, ADR 0001 (Python 3.12), ADR 0002 (K3s `v1.36.6+k3s1`), `docs/dev-setup.md`, list of SRS amendments"
 owner = "M. Hammad"
-done = false
+done = true
 evidence = ["docs/compatibility-matrix.md", "docs/adr/0001-*.md", "docs/adr/0002-*.md", "docs/dev-setup.md"]
 [[task]]
-title = "A non-author follows `docs/dev-setup.md` on a clean VM state"
+title = "Clean sole-machine non-author walkthrough (VM not required per owner clarification)"
 owner = "Shah Wali"
-done = false
+done = true
+evidence = ["docs/sprint-1-closeout.md"]
 [[task]]
-title = "Review/demo, tag `sprint-01`, retro"
+title = "Review/demo, tag `sprint-01`, retro (review/demo/retro owner-attested; annotated sprint tag verified)"
 owner = "All"
-done = false
+done = true
+evidence = ["docs/sprint-1-closeout.md"]
 
 # ---- Acceptance criteria. ----
 [[ac]]
@@ -389,3 +398,12 @@ text = "Unit coverage >= 80% on new code (adjust after first measurement); no fi
 [[ac]]
 id = "AC7"
 text = "ADR 0003 merged with a recommendation and advisor acknowledgement."
+[[decision]]
+topic = "Dockerfile lint"
+value = "hadolint/hadolint-action `v3.5.0` at immutable commit `06be81baf89a55ffd0e24b8f04a4185738dd3387`; action image `ghcr.io/hadolint/hadolint:v2.15.1-debian@sha256:9a3944b7fddcb947d1ffd90829ac1a6e5c30479223358f249d8b96c7d0019e27`"
+short = "hadolint 2.15.1"
+
+[[decision]]
+topic = "Repository secret scan"
+value = "Trivy CLI `v0.69.3` via retained immutable `aquasecurity/trivy-action` revision `57a97c7e7821a5776cebc9bb87c984fa69cba8f1`; existing action revision retained without asserting its upstream tag"
+short = "Trivy 0.69.3"

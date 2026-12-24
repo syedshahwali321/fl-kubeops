@@ -13,7 +13,7 @@ University of Central Punjab BSCS final-year project, group F26CS023. The requir
 The SRS board says Sprints 1–5 are "Done". That is wrong. Ignore it. Work to do now: `docs/sprint-1.md`, in the order listed there.
 
 <!-- BEGIN GENERATED:state -->
-Current sprint: **Sprint 1 (Foundation)**, status **IN PROGRESS**.
+Current sprint: **Sprint 1 (Foundation)**, status **COMPLETE**.
 
 | Item | Status |
 | --- | --- |
@@ -77,11 +77,14 @@ Each of `operator/`, `clients/`, `pipeline/` gets its **own** `pyproject.toml` a
 | Operator framework | `kopf==1.45.2` |
 | Lint + format | `ruff==0.17.4` (exact pin). Do not install flake8 or black |
 | Tests | `pytest==9.2.0`, `pytest-cov==7.1.0` |
+| Client coverage gate | Run `uv run --locked pytest --cov=fl_client --cov-report=term-missing --cov-fail-under=80` from `clients/`; whole-package client coverage must be at least 80%. |
 | Dependency locking | `uv==0.13.7` with hashes (`uv pip compile --generate-hashes`), one lockfile per component |
 | SMPC library | Flower SecAgg+ (flwr==1.43.0, Apache-2.0). Implements Bonawitz et al. (2017) threshold secure aggregation: server learns only the aggregate, never individual updates; tolerates 1-of-4 client dropout (threshold t = 3 of n = 4). Decided in ADR 0003. |
 | GenAI dataset | Chest x-ray images and tabular patient records sourced from Shaukat Khanum Memorial Cancer Research Centre. Data stays on the hospital node at all times (NFR-C01); no patient data enters git or any container image. |
 | Builds | local only. No image registry, no publishing, no GHCR |
 | Board | Notion (not GitHub Projects) |
+| Dockerfile lint | hadolint/hadolint-action `v3.5.0` at immutable commit `06be81baf89a55ffd0e24b8f04a4185738dd3387`; action image `ghcr.io/hadolint/hadolint:v2.15.1-debian@sha256:9a3944b7fddcb947d1ffd90829ac1a6e5c30479223358f249d8b96c7d0019e27` |
+| Repository secret scan | Trivy CLI `v0.69.3` via retained immutable `aquasecurity/trivy-action` revision `57a97c7e7821a5776cebc9bb87c984fa69cba8f1`; existing action revision retained without asserting its upstream tag |
 <!-- END GENERATED:decisions -->
 
 Exact pins listed above are checked automatically against every `pyproject.toml` / `requirements*` file; a different version fails CI.
